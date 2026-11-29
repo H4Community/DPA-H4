@@ -16,7 +16,7 @@ const INLINE_JS = SCRIPT_MATCH[1];
  * with controllable performance.now(), AudioContext.currentTime, HTMLAudioElement,
  * requestAnimationFrame, and setInterval timers.
  */
-function createAppHarness(initialStorage = {}) {
+function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
   let perfNowMs = 1000;
   let audioNowSec = 10.0;
   let docHidden = false;
@@ -295,7 +295,7 @@ function createAppHarness(initialStorage = {}) {
 
   const windowMock = {
     location: { href: "http://localhost:8080/index.html" },
-    AudioContext: MockAudioContext,
+    AudioContext: webAudio ? MockAudioContext : undefined,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
 
@@ -378,6 +378,13 @@ function createAppHarness(initialStorage = {}) {
     stepSchedulerIntervals() {
       for (const { fn, ms } of Array.from(intervals.values())) {
         if (ms <= 50) fn();
+      }
+    },
+    runTimeouts(delay) {
+      for (const [id, { fn, ms }] of Array.from(timeouts.entries())) {
+        if (ms !== delay) continue;
+        timeouts.delete(id);
+        fn();
       }
     },
     stepSecondTimers() {
@@ -1136,4 +1143,56 @@ test("Uninterrupted 5-minute randomized DPA session runs from Bounce through com
   assert.equal(transitionCount, 31, "500 beats at 2x8 (16 beats/move) should produce 31 transitions");
   assert.equal(new Set(seenMoves.slice(0, 10)).size, 10, "First 10 moves must cover all 10 unique grooves");
   assert.ok(seenMoves.slice(10).includes("bounce"), "Bounce must reappear in subsequent shuffle cycles");
+});
+
+test("an indefinitely pending H4 song recovers to built-in beats and never resumes over them", async () => {
+  const h = createAppHarness({ h4_dpa_audio_mode: "songs" });
+  h.setDeferAudioPlay(true);
+  h.el("startRandomDpaBtn").click();
+  assert.match(h.el("musicStatusNote").textContent, /Waiting for your song/);
+  h.runTimeouts(4000);
+  h.advanceAudioNow(0.25);
+  h.stepRaf();
+  assert.equal(h.audio.paused, true);
+  assert.equal(h.getActiveBeatNumber(), 1);
+  h.pendingPlayResolvers[0].resolve();
+  await h.flushMicrotasks();
+  assert.match(h.el("musicStatusNote").textContent, /Built-In Beat/);
+  h.el("closeModalBtn").click();
+  h.runTimeouts(4000);
+  assert.equal(h.getSyncState().isPlaying, false);
+});
+
+test("Beat Only keeps its visual count and resumes when Web Audio is unavailable", () => {
+  const h = createAppHarness({}, { webAudio: false });
+  h.el("startRandomDpaBtn").click();
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+  h.advancePerfNow(650);
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 2);
+  assert.match(h.el("musicStatusNote").textContent, /Follow the visual beat/);
+  h.el("playPauseBtn").click();
+  h.advancePerfNow(1200);
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 2);
+  h.el("playPauseBtn").click();
+  h.advancePerfNow(600);
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 3);
+});
+
+test("closing the player cancels an immediate switch cue and resets Quick Demo", () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  h.el("quickDemoBtn").click();
+  assert.equal(h.el("totalTimerDisplay").textContent, "00:30");
+  h.el("nextMoveBtn").click();
+  const cue = h.scheduledAudioEvents.at(-1);
+  assert.equal(cue.node.type, "square");
+  assert.equal(cue.isLiveAt(cue.when + 0.05), true);
+  h.el("closeModalBtn").click();
+  assert.equal(cue.isLiveAt(cue.when + 0.05), false);
+  h.el("startRandomDpaBtn").click();
+  assert.equal(h.el("totalTimerDisplay").textContent, "05:00");
 });
