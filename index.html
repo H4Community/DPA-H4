@@ -2537,6 +2537,11 @@
       object-fit: contain;
       transform: scale(1.28);
       transform-origin: center bottom;
+      opacity: 0;
+    }
+
+    .stage-dancer-wrap .move-video.is-ready {
+      opacity: 1;
     }
 
     .stage-dancer-wrap .move-video[data-move="rock"] {
@@ -2554,9 +2559,22 @@
       transform-origin: center 85%;
     }
 
+    .stage-dancer-wrap .move-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
     .stage-dancer-wrap .groove-char-img {
-      width: 190px;
-      height: 260px;
+      height: 77%;
+      width: auto;
+      max-width: 78%;
       object-fit: contain;
       display: block;
     }
@@ -4121,6 +4139,24 @@
         });
       }
 
+      function createStageVideoElement(g) {
+        const video = document.createElement("video");
+        video.className = "move-video";
+        video.setAttribute("data-move", g.id);
+        video.setAttribute("width", "720");
+        video.setAttribute("height", "1280");
+        video.setAttribute("preload", "auto");
+        video.setAttribute("aria-label", `${g.name} dance animation`);
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute("muted", "");
+        video.setAttribute("playsinline", "");
+        video.setAttribute("loop", "");
+        video.src = g.video;
+        return video;
+      }
+
       function renderMoveMedia(g, isStage = false) {
         const posterPath = `images/characters/${g.character}.png`;
         const label = `aria-label="${g.name} dance animation"`;
@@ -4129,15 +4165,12 @@
             data-preview-poster="${posterPath}" width="720" height="1280" preload="none" loop muted playsinline ${label}
             onerror="this.removeAttribute('src');this.load()"></video>`;
         }
-        const fallback = `<div class="move-fallback ${g.animClass}" ${isOfflineMode() ? "" : "hidden"}>
+        const fallbackAnim = isOfflineMode() ? ` ${g.animClass}` : "";
+        return `<div class="move-fallback${fallbackAnim}">
           <img class="groove-char-img" src="${posterPath}" alt="${g.name}"
             onerror="this.nextElementSibling.hidden=false;this.remove()">
           <span class="stage-media-note" hidden>Video unavailable. Follow the beat and coach tip.</span>
         </div>`;
-        if (isOfflineMode()) return fallback;
-        return `<video class="move-video" data-move="${g.id}" src="${g.video}" poster="${posterPath}"
-          width="720" height="1280" preload="auto" loop muted playsinline ${label}
-          onerror="this.nextElementSibling.hidden=false;this.remove()"></video>${fallback}`;
       }
 
       // 2. Render 10-Groove Tutorial Grid (prepended before any static promotional cards)
@@ -4327,12 +4360,8 @@
       const DEFAULT_SONG_ID = "100-robot-factory-1";
       const BOUNCE_GROOVE_ID = "bounce";
       const AUDIO_TIPS_DISMISSED_KEY = "h4_dpa_audio_tips_dismissed_v1";
-      const savedBpmRaw = safeStorageGet("h4_dpa_bpm");
-      const savedBpm = savedBpmRaw !== null && savedBpmRaw !== "" ? Number(savedBpmRaw) : NaN;
-      const hasValidSavedBpm = Number.isFinite(savedBpm) && savedBpm >= MIN_BPM && savedBpm <= MAX_BPM;
-      let currentBpm = hasValidSavedBpm ? Math.round(savedBpm) : DEFAULT_BPM;
-      const savedAudioMode = safeStorageGet("h4_dpa_audio_mode");
-      let audioMode = ["songs", "beat", "own"].includes(savedAudioMode) ? savedAudioMode : DEFAULT_AUDIO_MODE;
+      let currentBpm = DEFAULT_BPM;
+      let audioMode = DEFAULT_AUDIO_MODE;
       const savedVolRaw = safeStorageGet("h4_dpa_music_vol");
       const savedVol = savedVolRaw !== null && savedVolRaw !== "" ? Number(savedVolRaw) : NaN;
       let musicVolume = Number.isFinite(savedVol) && savedVol >= 0.1 && savedVol <= 1 ? savedVol : 0.85;
@@ -4416,18 +4445,18 @@
         return SONGS.filter((s) => s.bpm === tierBpm);
       }
 
-      const savedSongId = safeStorageGet("h4_dpa_song_id") || "";
-      let currentSongId = SONGS.some((s) => s.id === savedSongId) ? savedSongId : "";
-      if (!currentSongId) {
-        const tierForDefault = hasValidSavedBpm && audioMode === "songs"
-          ? getNearestBpmTier(currentBpm)
-          : DEFAULT_BPM;
-        if (tierForDefault === 100 && SONGS.some((s) => s.id === DEFAULT_SONG_ID)) {
-          currentSongId = DEFAULT_SONG_ID;
-        } else {
-          const defaultTierSongs = getSongsForTier(tierForDefault);
-          currentSongId = defaultTierSongs[0] ? defaultTierSongs[0].id : SONGS[0].id;
-        }
+      function getDefaultSongId() {
+        if (SONGS.some((s) => s.id === DEFAULT_SONG_ID)) return DEFAULT_SONG_ID;
+        const defaultTierSongs = getSongsForTier(DEFAULT_BPM);
+        return defaultTierSongs[0] ? defaultTierSongs[0].id : SONGS[0].id;
+      }
+
+      let currentSongId = getDefaultSongId();
+
+      function resetSessionAudioDefaults() {
+        audioMode = DEFAULT_AUDIO_MODE;
+        currentBpm = DEFAULT_BPM;
+        currentSongId = getDefaultSongId();
       }
 
       function getCurrentSong() {
@@ -4731,20 +4760,112 @@
         playerCoachCue.textContent = `💡 Coach Tip: ${g.coachCue}`;
       }
 
+      let stageMediaSeq = 0;
+      let currentStageMediaKey = "";
+      let stagePreload = { grooveId: null, video: null, errored: false };
+
+      function clearStagePreload() {
+        if (stagePreload.video) {
+          stagePreload.video.pause();
+          stagePreload.video.removeAttribute("src");
+          if (typeof stagePreload.video.load === "function") stagePreload.video.load();
+        }
+        stagePreload = { grooveId: null, video: null, errored: false };
+      }
+
+      function prepareNextStageVideo() {
+        if (!playerModal.classList.contains("is-open") || isOfflineMode()) {
+          clearStagePreload();
+          return;
+        }
+        const nextG = GROOVES[nextGrooveIdx];
+        const currG = GROOVES[currentGrooveIdx];
+        if (!nextG || (currG && nextG.id === currG.id)) return;
+        if (stagePreload.grooveId === nextG.id && stagePreload.video && !stagePreload.errored) return;
+        clearStagePreload();
+        const video = createStageVideoElement(nextG);
+        stagePreload = { grooveId: nextG.id, video, errored: false };
+        video.addEventListener("error", () => {
+          if (stagePreload.video === video) stagePreload.errored = true;
+        }, { once: true });
+        if (typeof video.load === "function") video.load();
+      }
+
+      function mountStageMedia(g) {
+        const mediaKey = `${g.id}:${isOfflineMode() ? "off" : "on"}`;
+        if (mediaKey === currentStageMediaKey) {
+          const existingVideo = stageDancerWrap.querySelector("video.move-video");
+          if (!existingVideo || (existingVideo.readyState || 0) >= 2) {
+            prepareNextStageVideo();
+          }
+          return;
+        }
+
+        currentStageMediaKey = mediaKey;
+        const seq = ++stageMediaSeq;
+        stageDancerWrap.innerHTML = renderMoveMedia(g, true);
+        if (isOfflineMode()) {
+          clearStagePreload();
+          return;
+        }
+
+        const fallback = stageDancerWrap.querySelector(".move-fallback");
+        let stageVideo;
+        if (stagePreload.grooveId === g.id && stagePreload.video && !stagePreload.errored) {
+          stageVideo = stagePreload.video;
+          stagePreload = { grooveId: null, video: null, errored: false };
+          try {
+            if ((stageVideo.readyState || 0) >= 1 && stageVideo.currentTime > 0) {
+              stageVideo.currentTime = 0;
+            }
+          } catch (_) { }
+        } else {
+          stageVideo = createStageVideoElement(g);
+        }
+
+        if (typeof stageDancerWrap.insertBefore === "function") {
+          stageDancerWrap.insertBefore(stageVideo, stageDancerWrap.firstChild || null);
+        } else {
+          stageDancerWrap.appendChild(stageVideo);
+        }
+
+        const revealVideo = () => {
+          if (seq !== stageMediaSeq) return;
+          stageVideo.classList.add("is-ready");
+          if (fallback) fallback.hidden = true;
+          prepareNextStageVideo();
+        };
+
+        const handleVideoError = () => {
+          if (seq !== stageMediaSeq) return;
+          if (typeof stageVideo.remove === "function") stageVideo.remove();
+          if (fallback) {
+            fallback.hidden = false;
+            fallback.classList.add(g.animClass);
+          }
+        };
+
+        if ((stageVideo.readyState || 0) >= 2) {
+          revealVideo();
+        } else {
+          stageVideo.addEventListener("loadeddata", revealVideo, { once: true });
+          stageVideo.addEventListener("canplay", revealVideo, { once: true });
+          stageVideo.addEventListener("error", handleVideoError, { once: true });
+        }
+
+        if (isPlaying && !isMotionReduced()) {
+          stageVideo.play().catch(() => { });
+        } else {
+          stageVideo.pause();
+        }
+      }
+
       function renderCurrentGroove(isSwitchAccent = false) {
         const g = GROOVES[currentGrooveIdx];
         const nextG = GROOVES[nextGrooveIdx];
 
         stageVisual.style.backgroundColor = `${g.color}44`;
-        stageDancerWrap.innerHTML = renderMoveMedia(g, true);
-        const stageVideo = stageDancerWrap.querySelector("video.move-video");
-        if (stageVideo) {
-          if (isPlaying && !isMotionReduced()) {
-            stageVideo.play().catch(() => { });
-          } else {
-            stageVideo.pause();
-          }
-        }
+        mountStageMedia(g);
         playerMoveNumber.textContent = `TECHNIQUE ${g.num} OF 10 · ${g.tag.toUpperCase()}`;
         playerMoveTitle.textContent = `${g.num} · THE ${g.name.toUpperCase()}`;
         playerMoveDesc.textContent = g.shortDesc;
@@ -5531,12 +5652,10 @@
         mode = selectedMode;
         visualOnlyFallback = false;
         songFallbackActive = false;
+        resetSessionAudioDefaults();
         resetBeatTrackingState();
         synthPausedBeatPos = 0;
         ownPausedBeatPos = 0;
-        if (audioMode === "songs") {
-          currentBpm = getCurrentSong().bpm;
-        }
         if (mode === "random") {
           totalSecondsLeft = quickDemoMode ? 30 : 300;
           currentGrooveIdx = getBounceGrooveIdx();
@@ -5550,9 +5669,10 @@
           isOpeningRandomBounce = false;
         }
         setAudioTipsVisible(!isAudioTipsDismissed());
+        playerModal.classList.add("is-open");
+        currentStageMediaKey = "";
         renderCurrentGroove(false);
         updateTimersUI();
-        playerModal.classList.add("is-open");
         document.querySelectorAll("body > header, body > main, body > footer")
           .forEach((element) => { element.inert = true; });
         const shell = playerModal.querySelector(".player-shell");
@@ -5564,6 +5684,10 @@
 
       function closePlayer() {
         stopLoops(false);
+        stageMediaSeq++;
+        currentStageMediaKey = "";
+        clearStagePreload();
+        stageDancerWrap.innerHTML = "";
         quickDemoMode = false;
         document.getElementById("quickDemoBtn").classList.remove("is-active");
         songAudio.currentTime = 0;

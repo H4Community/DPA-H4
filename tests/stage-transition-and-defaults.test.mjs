@@ -1,0 +1,460 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+const FILMSTRIP_DIR = process.env.H4_FILMSTRIP_DIR
+  ? path.resolve(process.env.H4_FILMSTRIP_DIR)
+  : null;
+
+const CHROME_CANDIDATES = [
+  process.env.H4_CHROME_BIN,
+  "/usr/bin/chromium",
+  "/usr/bin/google-chrome",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+];
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+};
+
+function findChromeBinary() {
+  for (const p of CHROME_CANDIDATES) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function startAssetServer() {
+  let mp4DelayMs = 0;
+  let blockAssets = new Set();
+  const requestedMp4s = [];
+
+  const server = http.createServer((req, res) => {
+    const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+    const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+    if (blockAssets.has(rel)) {
+      res.writeHead(404);
+      res.end("Blocked for test");
+      return;
+    }
+    const abs = path.resolve(REPO_ROOT, rel);
+    if (!abs.startsWith(REPO_ROOT) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+      res.writeHead(404);
+      res.end("Not Found");
+      return;
+    }
+    const ext = path.extname(abs).toLowerCase();
+    if (ext === ".mp4") requestedMp4s.push(rel);
+
+    const send = () => {
+      const stat = fs.statSync(abs);
+      const range = req.headers.range;
+      if (range && (ext === ".mp4" || ext === ".mp3")) {
+        const parts = range.replace(/bytes=/, "").split("-");
+        const start = parseInt(parts[0], 10);
+        const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+        res.writeHead(206, {
+          "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": end - start + 1,
+          "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        });
+        fs.createReadStream(abs, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Accept-Ranges": "bytes",
+      });
+      fs.createReadStream(abs).pipe(res);
+    };
+
+    if (ext === ".mp4" && mp4DelayMs > 0) {
+      setTimeout(send, mp4DelayMs);
+    } else {
+      send();
+    }
+  });
+
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        server,
+        baseUrl: `http://127.0.0.1:${server.address().port}`,
+        requestedMp4s,
+        setMp4Delay(ms) { mp4DelayMs = ms; },
+        setBlockedAssets(list) { blockAssets = new Set(list); },
+      });
+    });
+  });
+}
+
+async function waitForDevToolsJson(port, timeoutMs = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const resp = await fetch(`http://127.0.0.1:${port}/json/list`);
+      if (resp.ok) {
+        const list = await resp.json();
+        const page = list.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+      }
+    } catch (_) {}
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  throw new Error("Timed out waiting for Chrome DevTools endpoint");
+}
+
+function createCdpClient(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let nextId = 1;
+  const pending = new Map();
+  const ready = new Promise((resolve, reject) => {
+    ws.addEventListener("open", () => resolve());
+    ws.addEventListener("error", (e) => reject(e));
+  });
+  ws.addEventListener("message", (event) => {
+    const msg = JSON.parse(event.data.toString());
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+      else resolve(msg.result);
+    }
+  });
+  return {
+    ready,
+    send(method, params = {}) {
+      const id = nextId++;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+    },
+    close() { ws.close(); },
+  };
+}
+
+test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100 BPM defaults in real Chrome", async (t) => {
+  const chromeBin = findChromeBinary();
+  if (!chromeBin) {
+    t.skip("Chrome/Edge binary not found");
+    return;
+  }
+
+  if (FILMSTRIP_DIR) fs.mkdirSync(FILMSTRIP_DIR, { recursive: true });
+  const srv = await startAssetServer();
+  const port = 9400 + Math.floor(Math.random() * 400);
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "h4-stage-test-"));
+  const chrome = spawn(chromeBin, [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-sandbox",
+    "--autoplay-policy=no-user-gesture-required",
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${userDataDir}`,
+    "--window-size=1280,900",
+    "about:blank",
+  ], { stdio: "ignore" });
+
+  let cdp = null;
+  try {
+    const wsUrl = await waitForDevToolsJson(port);
+    cdp = createCdpClient(wsUrl);
+    await cdp.ready;
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    await cdp.send("Network.enable");
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
+    });
+
+    const evalJs = async (expression) => {
+      const r = await cdp.send("Runtime.evaluate", {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      if (r.exceptionDetails) {
+        throw new Error(`Page JS error: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
+      }
+      return r.result?.value;
+    };
+
+    const waitForCondition = async (expr, timeoutMs = 6000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        if (await evalJs(expr)) return true;
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      return false;
+    };
+
+    const saveStageShot = async (filename) => {
+      if (!FILMSTRIP_DIR) return;
+      const clip = await evalJs(`(() => {
+        const r = document.getElementById("stageDancerWrap").getBoundingClientRect();
+        return { x: Math.max(0, r.x - 10), y: Math.max(0, r.y - 10), width: r.width + 20, height: r.height + 20, scale: 1 };
+      })()`);
+      const shot = await cdp.send("Page.captureScreenshot", { format: "png", clip });
+      fs.writeFileSync(path.join(FILMSTRIP_DIR, filename), Buffer.from(shot.data, "base64"));
+    };
+
+    // -----------------------------------------------------------------------
+    // 1. Homepage must NOT preload all 10 videos
+    // -----------------------------------------------------------------------
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    await waitForCondition(`document.readyState === "complete" && !!document.getElementById("startRandomDpaBtn")`);
+    await new Promise((r) => setTimeout(r, 300));
+    const uniqueHomeMp4s = new Set(srv.requestedMp4s);
+    assert.ok(uniqueHomeMp4s.size < 10, `Homepage should not preload all 10 videos, got ${uniqueHomeMp4s.size}`);
+
+    // -----------------------------------------------------------------------
+    // 2. Cold cache + delayed video decoding: verify frame 0 poster vs settled video
+    // -----------------------------------------------------------------------
+    srv.setMp4Delay(450);
+    await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
+    await new Promise((r) => setTimeout(r, 80));
+
+    const frame0 = await evalJs(`(() => {
+      const wrap = document.getElementById("stageDancerWrap");
+      const v = wrap.querySelector("video.move-video");
+      const fb = wrap.querySelector(".move-fallback");
+      const img = wrap.querySelector(".groove-char-img");
+      const wrapRect = wrap.getBoundingClientRect();
+      const imgRect = img ? img.getBoundingClientRect() : null;
+      return {
+        move: v?.getAttribute("data-move"),
+        hasPosterAttr: v ? v.hasAttribute("poster") : false,
+        videoOpacity: v ? getComputedStyle(v).opacity : null,
+        videoReady: v ? v.classList.contains("is-ready") : false,
+        fallbackHidden: fb ? fb.hidden : null,
+        imgHeightRatio: imgRect ? +(imgRect.height / wrapRect.height).toFixed(3) : null,
+        imgTopAboveWrap: imgRect ? imgRect.top < wrapRect.top - 2 : null,
+      };
+    })()`);
+    await saveStageShot("01-after-bounce-frame0-poster.png");
+    assert.equal(frame0.move, "bounce");
+    assert.equal(frame0.hasPosterAttr, false, "Stage video must NOT use poster attribute under video scale transform");
+    assert.equal(frame0.videoOpacity, "0", "Unready stage video must remain hidden until first frame decodes");
+    assert.equal(frame0.fallbackHidden, false, "Calibrated poster layer must be visible before first video frame");
+    assert.ok(frame0.imgHeightRatio >= 0.65 && frame0.imgHeightRatio <= 0.85, `Poster height ratio should match settled dancer (~0.77), got ${frame0.imgHeightRatio}`);
+    assert.equal(frame0.imgTopAboveWrap, false, "Poster head must NOT be cropped above stage container");
+
+    // Wait for Bounce video to decode and settle
+    const bounceReady = await waitForCondition(`(() => {
+      const v = document.getElementById("stageDancerWrap").querySelector("video.move-video");
+      return Boolean(v && v.classList.contains("is-ready") && v.readyState >= 2);
+    })()`, 5000);
+    assert.equal(bounceReady, true, "Bounce video should reach readyState >= 2 and reveal");
+    await saveStageShot("02-after-bounce-settled-video.png");
+
+    const settled = await evalJs(`(() => {
+      const wrap = document.getElementById("stageDancerWrap");
+      const v = wrap.querySelector("video.move-video");
+      const fb = wrap.querySelector(".move-fallback");
+      return {
+        videoOpacity: v ? getComputedStyle(v).opacity : null,
+        fallbackHidden: fb ? fb.hidden : null,
+        videoWidth: v?.videoWidth,
+        videoHeight: v?.videoHeight,
+      };
+    })()`);
+    assert.equal(settled.videoOpacity, "1");
+    assert.equal(settled.fallbackHidden, true);
+    assert.equal(settled.videoWidth, 720);
+
+    // -----------------------------------------------------------------------
+    // 3. Preloaded next-move transition: instant readyState >= 2 on frame 0!
+    // -----------------------------------------------------------------------
+    srv.setMp4Delay(0);
+    // Give the single next-groove preloader a moment to finish decoding the upcoming groove
+    await new Promise((r) => setTimeout(r, 700));
+    const instantTransition = await evalJs(`(() => {
+      document.getElementById("nextMoveBtn").click();
+      const wrap = document.getElementById("stageDancerWrap");
+      const v = wrap.querySelector("video.move-video");
+      const fb = wrap.querySelector(".move-fallback");
+      return {
+        move: v?.getAttribute("data-move"),
+        readyState: v?.readyState,
+        isReady: v?.classList.contains("is-ready"),
+        opacity: v ? getComputedStyle(v).opacity : null,
+        fallbackHidden: fb ? fb.hidden : null,
+      };
+    })()`);
+    await saveStageShot("03-after-preloaded-next-frame0.png");
+    assert.notEqual(instantTransition.move, "bounce");
+    assert.equal(instantTransition.isReady, true, "Preloaded upcoming groove must reveal synchronously on frame 0");
+    assert.equal(instantTransition.opacity, "1");
+    assert.equal(instantTransition.fallbackHidden, true);
+
+    // -----------------------------------------------------------------------
+    // 4. Rapid manual switching across all 10 grooves (including Rock, Roll, Twist, Wave)
+    // -----------------------------------------------------------------------
+    await evalJs(`document.getElementById("closeModalBtn").click()`);
+    const seenMoves = [];
+    for (let idx = 0; idx < 10; idx++) {
+      await evalJs(`document.querySelector('[data-solo-idx="${idx}"]').click()`);
+      const ok = await waitForCondition(`(() => {
+        const v = document.getElementById("stageDancerWrap").querySelector("video.move-video");
+        return Boolean(v && v.classList.contains("is-ready") && v.readyState >= 2);
+      })()`, 5000);
+      assert.equal(ok, true, `Groove index ${idx} should decode and reveal cleanly`);
+      const moveId = await evalJs(`document.getElementById("stageDancerWrap").querySelector("video.move-video")?.getAttribute("data-move")`);
+      seenMoves.push(moveId);
+      if (["rock", "roll", "twist", "wave"].includes(moveId)) {
+        await saveStageShot(`04-after-groove-${moveId}.png`);
+      }
+      await evalJs(`document.getElementById("closeModalBtn").click()`);
+    }
+    assert.deepEqual(seenMoves, ["bounce", "rock", "hop", "slide", "shift", "shake", "twist", "tick", "roll", "wave"]);
+
+    // Rapid manual next clicks with slow video delay (stale callbacks must not corrupt final move)
+    srv.setMp4Delay(300);
+    await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
+    for (let i = 0; i < 4; i++) {
+      await evalJs(`document.getElementById("nextMoveBtn").click()`);
+      await new Promise((r) => setTimeout(r, 35));
+    }
+    const finalMove = await evalJs(`document.getElementById("stageDancerWrap").querySelector("video.move-video")?.getAttribute("data-move")`);
+    const finalReady = await waitForCondition(`(() => {
+      const v = document.getElementById("stageDancerWrap").querySelector("video.move-video");
+      return Boolean(v && v.getAttribute("data-move") === ${JSON.stringify(finalMove)} && v.classList.contains("is-ready"));
+    })()`, 5000);
+    assert.equal(finalReady, true, "Final rapidly-switched move must settle cleanly");
+    srv.setMp4Delay(0);
+
+    // Pause/Resume and Calm Motion preserve dancer cleanly
+    await evalJs(`document.getElementById("playPauseBtn").click()`);
+    const pausedVideo = await evalJs(`document.getElementById("stageDancerWrap").querySelector("video.move-video")?.paused`);
+    assert.equal(pausedVideo, true);
+    await evalJs(`document.getElementById("playPauseBtn").click()`);
+    await evalJs(`document.getElementById("calmMotionBtn").click()`);
+    const calmPaused = await evalJs(`document.getElementById("stageDancerWrap").querySelector("video.move-video")?.paused`);
+    assert.equal(calmPaused, true, "Calm Motion must pause stage video");
+    await evalJs(`document.getElementById("calmMotionBtn").click()`);
+    await evalJs(`document.getElementById("closeModalBtn").click()`);
+
+    // Reduced-motion preference pauses stage video cleanly while keeping normal-sized dancer visible
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
+    const reducedReady = await waitForCondition(`(() => {
+      const v = document.getElementById("stageDancerWrap").querySelector("video.move-video");
+      return Boolean(v && v.classList.contains("is-ready") && v.paused);
+    })()`, 5000);
+    assert.equal(reducedReady, true, "Reduced-motion must display ready frame 0 without playing video");
+    await evalJs(`document.getElementById("closeModalBtn").click()`);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+
+    // Missing video + missing poster asset fallback (reload first to clear Blink MemoryCache)
+    srv.setBlockedAssets(["Characters/Videos/Bounce.mp4", "images/characters/ace.png"]);
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitForCondition(`document.readyState === "complete" && !!document.getElementById("startRandomDpaBtn")`);
+    await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
+    const noteVisible = await waitForCondition(`(() => {
+      const note = document.getElementById("stageDancerWrap").querySelector(".stage-media-note");
+      return Boolean(note && !note.hidden);
+    })()`, 4000);
+    assert.equal(noteVisible, true, "Missing video + poster must show accessible text fallback");
+    srv.setBlockedAssets([]);
+    await evalJs(`document.getElementById("closeModalBtn").click()`);
+
+    // -----------------------------------------------------------------------
+    // 5. Legacy 115 BPM returning-user localStorage -> beginner defaults + in-session choices
+    // -----------------------------------------------------------------------
+    await evalJs(`
+      localStorage.setItem("h4_dpa_bpm", "115");
+      localStorage.setItem("h4_dpa_song_id", "115-block-party-brass");
+      localStorage.setItem("h4_dpa_audio_mode", "songs");
+      localStorage.setItem("h4_dpa_stars", "9");
+      localStorage.setItem("h4_dpa_audio_tips_dismissed_v1", "1");
+      localStorage.setItem("h4_dpa_music_vol", "0.55");
+    `);
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitForCondition(`document.readyState === "complete" && !!document.getElementById("startRandomDpaBtn")`);
+
+    await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
+    await new Promise((r) => setTimeout(r, 150));
+    const legacyStart = await evalJs(`(() => ({
+      moveTitle: document.getElementById("playerMoveTitle").textContent,
+      bpmText: document.getElementById("bpmDisplay").textContent,
+      activeMode: document.querySelector("[data-audio-mode].is-active")?.getAttribute("data-audio-mode"),
+      activeTier: document.querySelector("[data-bpm-tier].is-active")?.getAttribute("data-bpm-tier"),
+      stars: document.getElementById("starCount").textContent,
+      tipsHidden: document.getElementById("audioOnboardingStrip").hidden,
+      vol: document.getElementById("musicVolSlider").value,
+    }))()`);
+    assert.equal(legacyStart.moveTitle, "01 · THE BOUNCE");
+    assert.equal(legacyStart.bpmText, "100 BPM");
+    assert.equal(legacyStart.activeMode, "beat");
+    assert.equal(legacyStart.activeTier, "100");
+    assert.equal(legacyStart.stars, "9");
+    assert.equal(legacyStart.tipsHidden, true);
+    assert.equal(legacyStart.vol, "0.55");
+
+    // First click on H4 Songs -> 100 · Classic — Robot Factory (Mix 1)
+    await evalJs(`document.querySelector('[data-audio-mode="songs"]').click()`);
+    await new Promise((r) => setTimeout(r, 150));
+    const firstSongs = await evalJs(`(() => ({
+      bpmText: document.getElementById("bpmDisplay").textContent,
+      activeTier: document.querySelector("[data-bpm-tier].is-active")?.getAttribute("data-bpm-tier"),
+      songVal: document.getElementById("songSelect").value,
+    }))()`);
+    assert.equal(firstSongs.bpmText, "100 BPM");
+    assert.equal(firstSongs.activeTier, "100");
+    assert.equal(firstSongs.songVal, "100-robot-factory-1");
+
+    // Deliberately choose 115 BPM tier, switch to Beat Only and back -> preserved
+    await evalJs(`document.querySelector('[data-bpm-tier="115"]').click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    await evalJs(`document.querySelector('[data-audio-mode="beat"]').click()`);
+    await evalJs(`document.querySelector('[data-audio-mode="songs"]').click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    const preservedInSession = await evalJs(`({
+      bpmText: document.getElementById("bpmDisplay").textContent,
+      songVal: document.getElementById("songSelect").value,
+    })`);
+    assert.equal(preservedInSession.bpmText, "115 BPM");
+    assert.equal(preservedInSession.songVal, "115-block-party-brass");
+
+    // Close and start a new session via second DPA START button -> defaults restored
+    await evalJs(`document.getElementById("closeModalBtn").click()`);
+    await evalJs(`document.getElementById("startRandomDpaBtn2").click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    await evalJs(`document.querySelector('[data-audio-mode="songs"]').click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    const secondSession = await evalJs(`({
+      moveTitle: document.getElementById("playerMoveTitle").textContent,
+      bpmText: document.getElementById("bpmDisplay").textContent,
+      songVal: document.getElementById("songSelect").value,
+    })`);
+    assert.equal(secondSession.moveTitle, "01 · THE BOUNCE");
+    assert.equal(secondSession.bpmText, "100 BPM");
+    assert.equal(secondSession.songVal, "100-robot-factory-1");
+  } finally {
+    if (cdp) cdp.close();
+    chrome.kill();
+    srv.server.close();
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
+  }
+});
