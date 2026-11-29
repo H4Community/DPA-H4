@@ -638,8 +638,7 @@
       z-index: 0;
     }
 
-    .groove-card:hover .groove-art svg,
-    .groove-card:hover .groove-art .groove-char-img {
+    .groove-card:hover .groove-art svg {
       transform: scale(1.08) rotate(-2deg);
     }
 
@@ -651,6 +650,11 @@
       object-position: center center;
       transform: translateY(var(--char-y, 0%)) scale(var(--char-scale, 1));
       transform-origin: center center;
+      opacity: 0;
+    }
+
+    .groove-art .move-video.is-ready {
+      opacity: 1;
     }
 
     .groove-art .move-video[data-move="bounce"] { --char-scale: 1.32; --char-y: -25%; }
@@ -664,18 +668,35 @@
     .groove-art .move-video[data-move="roll"]   { --char-scale: 1.36; --char-y: 5%; }
     .groove-art .move-video[data-move="wave"]   { --char-scale: 1.38; --char-y: -24.5%; }
 
-    @media (prefers-reduced-motion: no-preference) {
-      body:not(.calm-motion) .groove-art .move-video {
-        transition: transform 0.2s ease;
-      }
-
-      body:not(.calm-motion) .groove-card:hover .groove-art .move-video {
-        transform: translateY(var(--char-y, 0%)) scale(calc(var(--char-scale, 1) * 1.04));
-      }
+    .groove-art .groove-preview-poster {
+      --poster-h: 138px;
+      --poster-bot: 16px;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: var(--poster-bot);
+      z-index: 1;
+      pointer-events: none;
     }
 
-    .groove-art svg,
-    .groove-art .groove-char-img {
+    .groove-art .groove-preview-poster[hidden] {
+      display: none !important;
+    }
+
+    .groove-art .groove-preview-poster[data-move="bounce"] { --poster-h: 139px; --poster-bot: 15px; }
+    .groove-art .groove-preview-poster[data-move="rock"]   { --poster-h: 133px; --poster-bot: 19px; }
+    .groove-art .groove-preview-poster[data-move="hop"]    { --poster-h: 138px; --poster-bot: 15px; }
+    .groove-art .groove-preview-poster[data-move="slide"]  { --poster-h: 137px; --poster-bot: 18px; }
+    .groove-art .groove-preview-poster[data-move="shift"]  { --poster-h: 134px; --poster-bot: 17px; }
+    .groove-art .groove-preview-poster[data-move="shake"]  { --poster-h: 138px; --poster-bot: 17px; }
+    .groove-art .groove-preview-poster[data-move="twist"]  { --poster-h: 145px; --poster-bot: 10px; }
+    .groove-art .groove-preview-poster[data-move="tick"]   { --poster-h: 138px; --poster-bot: 15px; }
+    .groove-art .groove-preview-poster[data-move="roll"]   { --poster-h: 136px; --poster-bot: 16px; }
+    .groove-art .groove-preview-poster[data-move="wave"]   { --poster-h: 138px; --poster-bot: 16px; }
+
+    .groove-art svg {
       transition: transform 0.2s ease;
     }
 
@@ -686,9 +707,10 @@
       filter: contrast(1.04) brightness(1.02);
     }
 
-    .groove-art .groove-char-img {
-      width: 100%;
-      height: 152px;
+    .groove-art .groove-preview-poster .groove-char-img {
+      width: auto;
+      height: var(--poster-h);
+      max-width: 82%;
       object-fit: contain;
       display: block;
     }
@@ -2219,10 +2241,14 @@
       position: relative;
       background: #FFFDF7;
       border: 3px solid var(--ink);
-      border-radius: 18px;
+      border-radius: 16px;
       box-shadow: 4px 4px 0px var(--ink);
-      padding: 12px 12px 10px;
-      margin-bottom: 12px;
+      padding: 7px 10px;
+      margin-top: 2px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
     }
 
     .audio-onboarding[hidden] {
@@ -2230,29 +2256,55 @@
     }
 
     .audio-onboarding-grid {
+      flex: 1 1 auto;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
       align-items: stretch;
     }
 
     .audio-tip-card {
       position: relative;
       border: 3px solid var(--ink);
-      border-radius: 14px;
+      border-radius: 13px;
       box-shadow: 3px 3px 0px var(--ink);
-      padding: 8px 10px;
+      padding: 5px 9px;
       color: var(--ink);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      appearance: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .audio-tip-card:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .audio-tip-card:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .audio-tip-card:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .audio-tip-card.is-active {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px var(--ink), 3px 3px 0px var(--ink);
     }
 
     .audio-tip-card::before,
     .audio-tip-card::after {
       content: "";
       position: absolute;
-      left: 22px;
+      left: var(--tip-arrow-x, 50%);
+      transform: translateX(-50%);
       width: 0;
       height: 0;
       border-style: solid;
@@ -2267,7 +2319,6 @@
 
     .audio-tip-card::after {
       top: -7px;
-      left: 24px;
       border-width: 0 6px 8px 6px;
     }
 
@@ -2298,30 +2349,31 @@
     .audio-tip-title {
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 0.88rem;
-      line-height: 1.15;
+      font-size: 0.84rem;
+      line-height: 1.12;
       color: var(--ink);
     }
 
     .audio-tip-lead {
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 0.84rem;
-      line-height: 1.2;
+      font-size: 0.8rem;
+      line-height: 1.15;
       color: var(--ink);
     }
 
     .audio-tip-body {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      line-height: 1.25;
+      line-height: 1.2;
       color: var(--ink);
     }
 
     .audio-onboarding-footer {
       display: flex;
+      align-items: center;
       justify-content: flex-end;
-      margin-top: 8px;
+      flex-shrink: 0;
     }
 
     .audio-tips-dismiss {
@@ -3087,9 +3139,17 @@
         padding: 14px 12px;
       }
 
+      .audio-onboarding {
+        flex-direction: column;
+      }
+
       .audio-onboarding-grid {
         grid-template-columns: 1fr;
         gap: 8px;
+      }
+
+      .audio-onboarding-footer {
+        margin-top: 2px;
       }
 
       .audio-tip-card::before,
@@ -3869,6 +3929,33 @@
         </div>
       </div>
 
+      <!-- FIRST-TIME AUDIO MODE ONBOARDING CALLOUTS (directly below audio mode controls) -->
+      <section class="audio-onboarding" id="audioOnboardingStrip" aria-label="Audio mode tips" hidden>
+        <div class="audio-onboarding-grid">
+          <button type="button" class="audio-tip-card audio-tip-card--songs" data-tip-for="songs" aria-pressed="false"
+            aria-label="H4 Songs: Try our songs! Explore our hip-hop music.">
+            <strong class="audio-tip-title">🎵 H4 Songs</strong>
+            <span class="audio-tip-lead">Try our songs!</span>
+            <span class="audio-tip-body">Explore our hip-hop music.</span>
+          </button>
+          <button type="button" class="audio-tip-card audio-tip-card--beat is-active" data-tip-for="beat" aria-pressed="true"
+            aria-label="Beat Only: Start here! Find your groove with just the beat.">
+            <strong class="audio-tip-title">🥁 Beat Only</strong>
+            <span class="audio-tip-lead">Start here!</span>
+            <span class="audio-tip-body">Find your groove with just the beat.</span>
+          </button>
+          <button type="button" class="audio-tip-card audio-tip-card--own" data-tip-for="own" aria-pressed="false"
+            aria-label="Own Music: Your favourite songs! Go silent and match the BPM.">
+            <strong class="audio-tip-title">🎧 Own Music</strong>
+            <span class="audio-tip-lead">Your favourite songs!</span>
+            <span class="audio-tip-body">Go silent and match the BPM.</span>
+          </button>
+        </div>
+        <div class="audio-onboarding-footer">
+          <button type="button" class="audio-tips-dismiss" id="dismissAudioTipsBtn">Got it!</button>
+        </div>
+      </section>
+
       <!-- H4 MUSIC LIBRARY & TEMPO BAR -->
       <div class="music-bar" id="musicBar">
         <div class="music-bar-left">
@@ -3943,30 +4030,6 @@
           </div>
         </div>
       </div>
-
-      <!-- FIRST-TIME AUDIO MODE ONBOARDING CALLOUTS -->
-      <section class="audio-onboarding" id="audioOnboardingStrip" aria-label="Audio mode tips" hidden>
-        <div class="audio-onboarding-grid">
-          <div class="audio-tip-card audio-tip-card--songs" data-tip-for="songs">
-            <strong class="audio-tip-title">🎵 H4 Songs</strong>
-            <span class="audio-tip-lead">Try our songs!</span>
-            <span class="audio-tip-body">Explore our hip-hop music.</span>
-          </div>
-          <div class="audio-tip-card audio-tip-card--beat" data-tip-for="beat">
-            <strong class="audio-tip-title">🥁 Beat Only</strong>
-            <span class="audio-tip-lead">Start here!</span>
-            <span class="audio-tip-body">Find your groove with just the beat.</span>
-          </div>
-          <div class="audio-tip-card audio-tip-card--own" data-tip-for="own">
-            <strong class="audio-tip-title">🎧 Own Music</strong>
-            <span class="audio-tip-lead">Your favourite songs!</span>
-            <span class="audio-tip-body">Go silent and match the BPM.</span>
-          </div>
-        </div>
-        <div class="audio-onboarding-footer">
-          <button type="button" class="audio-tips-dismiss" id="dismissAudioTipsBtn">Got it!</button>
-        </div>
-      </section>
 
       <div class="player-footer-controls">
 
@@ -4120,14 +4183,39 @@
         return reducedMotionQuery.matches || document.body.classList.contains("calm-motion");
       }
 
+      function wirePreviewVideo(video) {
+        if (video.dataset.previewWired === "true") return;
+        video.dataset.previewWired = "true";
+        const poster = video.parentElement?.querySelector?.(".groove-preview-poster");
+        const reveal = () => {
+          if (!video.getAttribute("src") || (video.readyState || 0) < 2) return;
+          video.classList.add("is-ready");
+          if (poster) poster.hidden = true;
+        };
+        const handleError = () => {
+          video.classList.remove("is-ready");
+          video.removeAttribute("src");
+          if (typeof video.load === "function") video.load();
+          if (poster) poster.hidden = false;
+        };
+        video.addEventListener("loadeddata", reveal);
+        video.addEventListener("canplay", reveal);
+        video.addEventListener("error", handleError);
+      }
+
       function syncPreviewVideo(video) {
+        wirePreviewVideo(video);
         const visible = video.dataset.inView === "true";
-        if (visible && !video.poster) video.poster = video.dataset.previewPoster;
         if (!visible || isMotionReduced() || document.hidden || playerModal.classList.contains("is-open")) {
           video.pause();
           return;
         }
         if (!video.getAttribute("src")) video.src = video.dataset.previewSrc;
+        if ((video.readyState || 0) >= 2) {
+          video.classList.add("is-ready");
+          const poster = video.parentElement?.querySelector?.(".groove-preview-poster");
+          if (poster) poster.hidden = true;
+        }
         video.play().catch(() => { });
       }
 
@@ -4162,8 +4250,10 @@
         const label = `aria-label="${g.name} dance animation"`;
         if (!isStage) {
           return `<video class="move-video" data-move="${g.id}" data-preview-src="${g.video}"
-            data-preview-poster="${posterPath}" width="720" height="1280" preload="none" loop muted playsinline ${label}
-            onerror="this.removeAttribute('src');this.load()"></video>`;
+            width="720" height="1280" preload="none" loop muted playsinline ${label}></video>
+          <div class="groove-preview-poster" data-move="${g.id}">
+            <img class="groove-char-img" src="${posterPath}" alt="${g.name}" loading="lazy" decoding="async">
+          </div>`;
         }
         const fallbackAnim = isOfflineMode() ? ` ${g.animClass}` : "";
         return `<div class="move-fallback${fallbackAnim}">
@@ -4683,6 +4773,7 @@
       const audioOnboardingStrip = document.getElementById("audioOnboardingStrip");
       const audioTipsToggleBtn = document.getElementById("audioTipsToggleBtn");
       const dismissAudioTipsBtn = document.getElementById("dismissAudioTipsBtn");
+      const audioTipCards = Array.from(document.querySelectorAll(".audio-tip-card[data-tip-for]"));
 
       let mode = "random";
       let isPlaying = false;
@@ -4710,10 +4801,33 @@
         return safeStorageGet(AUDIO_TIPS_DISMISSED_KEY) === "1";
       }
 
+      function alignAudioTipArrows() {
+        if (!audioOnboardingStrip || audioOnboardingStrip.hidden || !audioTipCards.length) return;
+        audioTipCards.forEach((card) => {
+          if (typeof card.getBoundingClientRect !== "function") return;
+          const modeKey = card.getAttribute("data-tip-for");
+          const btn = audioModeBtns.find((b) => b.getAttribute("data-audio-mode") === modeKey);
+          if (!btn || typeof btn.getBoundingClientRect !== "function") return;
+          const cardRect = card.getBoundingClientRect();
+          const btnRect = btn.getBoundingClientRect();
+          if (cardRect.width <= 0 || btnRect.width <= 0) return;
+          const btnCenterX = btnRect.left + btnRect.width / 2;
+          const relX = Math.max(18, Math.min(cardRect.width - 18, btnCenterX - cardRect.left));
+          card.style.setProperty("--tip-arrow-x", `${Math.round(relX)}px`);
+        });
+      }
+
       function setAudioTipsVisible(visible) {
         const show = Boolean(visible);
         if (audioOnboardingStrip) audioOnboardingStrip.hidden = !show;
         if (audioTipsToggleBtn) audioTipsToggleBtn.setAttribute("aria-expanded", String(show));
+        if (show) {
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(alignAudioTipArrows);
+          } else {
+            alignAudioTipArrows();
+          }
+        }
       }
 
       function refillShuffleBag(excludeIdx) {
@@ -5248,6 +5362,11 @@
           btn.classList.toggle("is-active", active);
           btn.setAttribute("aria-pressed", String(active));
         });
+        audioTipCards.forEach((card) => {
+          const active = card.getAttribute("data-tip-for") === audioMode;
+          card.classList.toggle("is-active", active);
+          card.setAttribute("aria-pressed", String(active));
+        });
 
         bpmTierBtns.forEach((btn) => {
           const tier = Number(btn.getAttribute("data-bpm-tier"));
@@ -5611,8 +5730,6 @@
           }
         });
         previews.forEach((video) => observer.observe(video));
-      } else {
-        previews.forEach((video) => { video.poster = video.dataset.previewPoster; });
       }
       document.addEventListener("visibilitychange", syncVideoMotion);
 
@@ -5753,10 +5870,20 @@
           const isCurrentlyHidden = audioOnboardingStrip ? audioOnboardingStrip.hidden : true;
           setAudioTipsVisible(isCurrentlyHidden);
           if (isCurrentlyHidden) {
-            audioOnboardingStrip?.scrollIntoView?.({ block: "end", behavior: "instant" });
             dismissAudioTipsBtn?.focus?.({ preventScroll: true });
           }
         });
+      }
+
+      audioTipCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          const nextMode = card.getAttribute("data-tip-for");
+          if (nextMode) setAudioMode(nextMode);
+        });
+      });
+
+      if (typeof window.addEventListener === "function") {
+        window.addEventListener("resize", alignAudioTipArrows);
       }
 
       document.getElementById("closeModalBtn").addEventListener("click", closePlayer);

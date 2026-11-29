@@ -160,7 +160,7 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
 
   if (FILMSTRIP_DIR) fs.mkdirSync(FILMSTRIP_DIR, { recursive: true });
   const srv = await startAssetServer();
-  const port = 9400 + Math.floor(Math.random() * 400);
+  const port = 10700 + Math.floor(Math.random() * 400);
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "h4-stage-test-"));
   const chrome = spawn(chromeBin, [
     "--headless=new",
@@ -229,7 +229,7 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
     // -----------------------------------------------------------------------
     // 2. Cold cache + delayed video decoding: verify frame 0 poster vs settled video
     // -----------------------------------------------------------------------
-    srv.setMp4Delay(450);
+    srv.setMp4Delay(1200);
     await evalJs(`document.getElementById("startRandomDpaBtn").click()`);
     await new Promise((r) => setTimeout(r, 80));
 
@@ -258,11 +258,13 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
     assert.ok(frame0.imgHeightRatio >= 0.65 && frame0.imgHeightRatio <= 0.85, `Poster height ratio should match settled dancer (~0.77), got ${frame0.imgHeightRatio}`);
     assert.equal(frame0.imgTopAboveWrap, false, "Poster head must NOT be cropped above stage container");
 
+    // Clear artificial delay before Bounce finishes so the next-groove preloader runs at normal speed
+    srv.setMp4Delay(0);
     // Wait for Bounce video to decode and settle
     const bounceReady = await waitForCondition(`(() => {
       const v = document.getElementById("stageDancerWrap").querySelector("video.move-video");
       return Boolean(v && v.classList.contains("is-ready") && v.readyState >= 2);
-    })()`, 5000);
+    })()`, 8000);
     assert.equal(bounceReady, true, "Bounce video should reach readyState >= 2 and reveal");
     await saveStageShot("02-after-bounce-settled-video.png");
 
@@ -284,9 +286,8 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
     // -----------------------------------------------------------------------
     // 3. Preloaded next-move transition: instant readyState >= 2 on frame 0!
     // -----------------------------------------------------------------------
-    srv.setMp4Delay(0);
     // Give the single next-groove preloader a moment to finish decoding the upcoming groove
-    await new Promise((r) => setTimeout(r, 700));
+    await new Promise((r) => setTimeout(r, 900));
     const instantTransition = await evalJs(`(() => {
       document.getElementById("nextMoveBtn").click();
       const wrap = document.getElementById("stageDancerWrap");
