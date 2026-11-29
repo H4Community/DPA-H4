@@ -816,6 +816,29 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   assert.equal(practiceCheck.open, true, "Practice mode must open for Wave");
   assert.ok(practiceCheck.title.includes("WAVE"));
 
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 1280, height: 720, deviceScaleFactor: 1, mobile: false
+  });
+  const stageAccess = await evalInPage(cdp, `
+    window.scrollTo({top:0,behavior:"instant"});
+    await new Promise((r) => setTimeout(r, 100));
+    const previews = [...document.querySelectorAll("video[data-preview-src]")];
+    const previewsPaused = previews.every(video => video.paused);
+    const opener = document.getElementById("startRandomDpaBtn");
+    opener.focus();
+    opener.click();
+    const visible = ["playPauseBtn", "nextMoveBtn", "closeModalBtn"].every((id) => {
+      const button = document.getElementById(id).getBoundingClientRect();
+      const shell = document.querySelector(".player-shell").getBoundingClientRect();
+      return button.top >= shell.top && button.bottom <= shell.bottom;
+    });
+    const focused = document.activeElement.id === "playPauseBtn";
+    const backgroundInert = document.querySelector("main").inert;
+    document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+    return { visible, focused, backgroundInert, restored: document.activeElement === opener, previewsPaused };
+  `);
+  assert.deepEqual(stageAccess, {visible:true, focused:true, backgroundInert:true,restored:true, previewsPaused:true});
+
   // 6. Tablet 768x1024 layout check
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 768,
