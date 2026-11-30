@@ -94,6 +94,7 @@ function createHarness(initialStorage = {}) {
       for (const fn of (this._listeners.get(ev) || [])) fn({ type: ev });
     }
     pause() { this.paused = true; }
+    get currentSrc() { return this.src; }
     play() {
       this.paused = false;
       this.emit("play");
@@ -270,6 +271,7 @@ function createHarness(initialStorage = {}) {
       for (const [, fn] of entries) fn(perfNowMs);
     },
     stepSecondTimer() {
+      perfNowMs += 1000;
       for (const [, { fn, ms }] of Array.from(intervals.entries())) {
         if (ms === 1000) fn();
       }
@@ -600,6 +602,22 @@ test("Pause preserves timer/challenge, audio switching preserves progression, an
   await h.flushMicrotasks();
   assert.equal(h.getState().completedGrooveIds.length, completedBeforeSwitch);
   assert.equal(h.getState().isDancePartyActive, true);
+
+  const beforeLoop = h.getState();
+  h.audio.currentTime = h.syncApi.getCurrentSong().durationSec;
+  h.audio.emit("ended");
+  h.audio.emit("seeked");
+  await h.flushMicrotasks();
+  const loop = h.getState();
+  assert.equal(h.audio.currentTime, 0);
+  assert.equal(loop.hasActiveBeat, false);
+  assert.deepEqual(loop.activeDancePartyChallenge, beforeLoop.activeDancePartyChallenge);
+  assert.deepEqual(loop.completedGrooveIds, beforeLoop.completedGrooveIds);
+  assert.equal(loop.dancePartyCount, beforeLoop.dancePartyCount);
+  assert.equal(loop.groovesCompletedSinceLastWildcard, beforeLoop.groovesCompletedSinceLastWildcard);
+  assert.equal(loop.phase3TargetGap, beforeLoop.phase3TargetGap);
+  assert.equal(loop.nextGrooveId, beforeLoop.nextGrooveId);
+  assert.equal(loop.totalSecondsLeft, beforeLoop.totalSecondsLeft);
 
   h.audioModeBtns.find((b) => b.getAttribute("data-audio-mode") === "own").click();
   await h.flushMicrotasks();

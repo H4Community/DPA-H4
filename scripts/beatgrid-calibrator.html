@@ -1067,7 +1067,7 @@
         const fullBlock = `const SONGS = [\n${allLines}\n      ];`;
         await navigator.clipboard.writeText(fullBlock);
         const btn = document.getElementById("copyAllBtn");
-        btn.textContent = "Copied All 24!";
+        btn.textContent = `Copied All ${SONGS.length}!`;
         setTimeout(() => { btn.textContent = "Copy Full SONGS Array"; }, 1400);
       });
 

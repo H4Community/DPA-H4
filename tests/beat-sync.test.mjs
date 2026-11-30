@@ -183,6 +183,7 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
     pause() {
       this.paused = true;
     }
+    get currentSrc() { return this.src; }
     play() {
       this.paused = false;
       if (deferAudioPlay) {
@@ -353,6 +354,7 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
     get audio() { return createdAudioEl; },
     get audioCtx() { return createdAudioCtx; },
     SONGS: syncApi.SONGS,
+    syncApi,
     getSongBeatsElapsed: syncApi.getSongBeatsElapsed,
     getSongPhraseBeatsElapsed: syncApi.getSongPhraseBeatsElapsed,
     getSongTimeForBeat: syncApi.getSongTimeForBeat,
@@ -388,6 +390,7 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
       }
     },
     stepSecondTimers() {
+      perfNowMs += 1000;
       for (const { fn, ms } of Array.from(intervals.values())) {
         if (ms === 1000) fn();
       }
@@ -409,11 +412,25 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
 // =========================================================================
 // 1. Metadata & Piecewise Anchor Integrity
 // =========================================================================
-test("All 24 SONGS have valid files, exactBpm, beatOffsetSec, and monotonic beatAnchors", () => {
+test("All 13 long-form SONGS have valid M4A files, >= 300s original duration, exactBpm, beatOffsetSec, and monotonic beatAnchors", () => {
   const h = createAppHarness();
-  assert.equal(h.SONGS.length, 24);
+  assert.equal(h.SONGS.length, 13);
+  const musicDirFiles = fs.readdirSync(path.join(ROOT, "Music"))
+    .filter((name) => fs.statSync(path.join(ROOT, "Music", name)).isFile());
+  assert.equal(
+    musicDirFiles.filter((name) => name.toLowerCase().endsWith(".mp3")).length,
+    0,
+    "No superseded .mp3 files may remain in published Music/ directory"
+  );
+  assert.equal(musicDirFiles.length, 13, "Published Music/ directory must contain only the 13 approved M4A tracks");
   for (const song of h.SONGS) {
+    assert.ok(song.src.endsWith(".m4a"), `${song.id} must use .m4a format`);
     assert.ok(fs.existsSync(path.join(ROOT, song.src)), `Missing audio file: ${song.src}`);
+    assert.ok(Number.isFinite(song.durationSec) && song.durationSec >= 300, `${song.id} durationSec must be >= 300s`);
+    assert.ok(
+      h.syncApi.isSongEligibleForSession(song),
+      `${song.id} must be eligible based on its original duration`
+    );
     assert.ok(Number.isFinite(song.exactBpm) && song.exactBpm > 80 && song.exactBpm < 140);
     assert.ok(Number.isFinite(song.beatOffsetSec) && song.beatOffsetSec >= 0 && song.beatOffsetSec < 5);
     if (song.countOneBeat !== undefined) {
@@ -482,23 +499,24 @@ test("Selected BPM tier normalizes actual playback BPM via preservesPitch + play
   h.el("startRandomDpaBtn").click();
   await selectSongInSession(h, "100-boom-bap-backpack");
 
-  // Boom-Bap Backpack is in 100 tier with exactBpm = 92.50 -> normalized to 100 BPM
+  // Boom-Bap Backpack is in 100 tier with exactBpm = 92.52 -> normalized to 100 BPM
+  const bbb = h.SONGS.find((s) => s.id === "100-boom-bap-backpack");
   assert.equal(h.el("bpmDisplay").textContent, "100 BPM");
   assert.equal(h.audio.preservesPitch, true);
   assert.equal(h.audio.mozPreservesPitch, true);
   assert.equal(h.audio.webkitPreservesPitch, true);
-  assert.ok(Math.abs(h.audio.playbackRate - (100 / 92.5)) < 1e-4, `Expected ~1.0811, got ${h.audio.playbackRate}`);
+  assert.ok(Math.abs(h.audio.playbackRate - (100 / bbb.exactBpm)) < 1e-4, `Expected ~${(100 / bbb.exactBpm).toFixed(4)}, got ${h.audio.playbackRate}`);
 
-  // Clicking -5 adjusts playback rate to 95 / 92.5 without switching songs
+  // Clicking -5 adjusts playback rate to 95 / exactBpm without switching songs
   h.el("bpmDownBtn").click();
   assert.equal(h.el("bpmDisplay").textContent, "95 BPM");
-  assert.ok(Math.abs(h.audio.playbackRate - (95 / 92.5)) < 1e-4);
-  assert.ok(decodeURI(h.audio.src).includes("Boom-Bap Backpack.mp3"));
+  assert.ok(Math.abs(h.audio.playbackRate - (95 / bbb.exactBpm)) < 1e-4);
+  assert.ok(decodeURI(h.audio.src).includes("100-boom-bap-backpack.m4a"));
 
   // Clicking the active 100 tier pill resets playback back to normalized 100 BPM
   h.bpmTierBtns[1].click(); // 100 tier
   assert.equal(h.el("bpmDisplay").textContent, "100 BPM");
-  assert.ok(Math.abs(h.audio.playbackRate - (100 / 92.5)) < 1e-4);
+  assert.ok(Math.abs(h.audio.playbackRate - (100 / bbb.exactBpm)) < 1e-4);
 
   // Switching to 115 tier loads Block Party Brass normalized to 115 / exactBpm
   const blockParty = h.SONGS.find((s) => s.id === "115-block-party-brass");
@@ -561,16 +579,14 @@ test("H4 Songs waits cleanly before beatOffsetSec and transitions strictly on Co
 test("Manual Switch Move Now preserves live 1..8 musical phase and aligns next auto-switch to Count 1", async () => {
   const h = createAppHarness();
   h.el("startRandomDpaBtn").click();
-  await selectSongInSession(h, "115-arcade-bounce");
+  await selectSongInSession(h, "115-recess-breakbeat");
 
-  const song = h.SONGS.find((s) => s.id === "115-arcade-bounce");
+  const song = h.SONGS.find((s) => s.id === "115-recess-breakbeat");
   const c1 = h.getSongCountOneBeat(song);
-  const c1Sec = h.getSongFirstCountOneSec(song);
-  const T = 60 / song.exactBpm;
 
   // Advance to phrase Beat 5 (phrase beat index 4 -> raw beat c1 + 4)
   for (let b = 0; b <= 4; b++) {
-    h.audio.currentTime = c1Sec + (b + 0.05) * T;
+    h.audio.currentTime = h.getSongTimeForBeat(song, c1 + b + 0.05);
     h.stepRaf();
   }
   assert.equal(h.getActiveBeatNumber(), 5);
@@ -587,14 +603,14 @@ test("Manual Switch Move Now preserves live 1..8 musical phase and aligns next a
 
   // Beats 5..7 (Counts 6, 7, 8) finish the current bar in exact phase; beat 8 (Count 1) begins 2x8
   for (let b = 5; b <= 23; b++) {
-    h.audio.currentTime = c1Sec + (b + 0.05) * T;
+    h.audio.currentTime = h.getSongTimeForBeat(song, c1 + b + 0.05);
     h.stepRaf();
     assert.equal(h.getActiveBeatNumber(), (b % 8) + 1);
     assert.equal(h.getMoveTitle(), manualMove, `Manual move should complete 2 full 8-counts before switching (at beat ${b})`);
   }
 
   // Beat 24 (Count 1 after 2 full completed 8-counts starting at beat 8) switches automatically!
-  h.audio.currentTime = c1Sec + 24.05 * T;
+  h.audio.currentTime = h.getSongTimeForBeat(song, c1 + 24.05);
   h.stepRaf();
   assert.equal(h.getActiveBeatNumber(), 1);
   assert.notEqual(h.getMoveTitle(), manualMove);
@@ -672,13 +688,12 @@ test("Rapid Next Song switching cancels stale play() promises and locks cleanly 
 
   h.setDeferAudioPlay(true);
   h.bpmTierBtns[3].click(); // 115 tier -> Block Party Brass (pending #0)
-  // Rapidly click Next Song 4 times while earlier play() calls are still pending
-  h.el("nextSongBtn").click(); // Jumpstart Jam
-  h.el("nextSongBtn").click(); // Arcade Bounce
-  h.el("nextSongBtn").click(); // Recess Breakbeat 1
-  h.el("nextSongBtn").click(); // Recess Breakbeat 2 (offset 0.282s)
+  // Rapidly click Next Song 3 times while earlier play() calls are still pending
+  h.el("nextSongBtn").click(); // Recess Breakbeat (#1)
+  h.el("nextSongBtn").click(); // Block Party Brass (#2)
+  h.el("nextSongBtn").click(); // Recess Breakbeat (#3)
 
-  assert.equal(h.pendingPlayResolvers.length, 5);
+  assert.equal(h.pendingPlayResolvers.length, 4);
   // Resolve an OLD stale promise FIRST (out of order!)
   h.pendingPlayResolvers[0].resolve();
   await h.flushMicrotasks();
@@ -689,12 +704,12 @@ test("Rapid Next Song switching cancels stale play() promises and locks cleanly 
   assert.equal(h.getActiveBeatNumber(), 0, "Stale play() promise must not drive beat tracker");
 
   // Resolve the LATEST promise
-  h.pendingPlayResolvers[4].resolve();
+  h.pendingPlayResolvers[3].resolve();
   await h.flushMicrotasks();
 
-  // Before Recess Breakbeat 2 danceable Count 1 -> unlit with "Get Ready!"; just after Count 1 -> Count 1!
-  const recess2 = h.SONGS.find((s) => s.id === "115-recess-breakbeat-2");
-  const c1Sec = h.getSongFirstCountOneSec(recess2);
+  // Before Recess Breakbeat danceable Count 1 -> unlit with "Get Ready!"; just after Count 1 -> Count 1!
+  const recess = h.SONGS.find((s) => s.id === "115-recess-breakbeat");
+  const c1Sec = h.getSongFirstCountOneSec(recess);
   h.audio.currentTime = c1Sec - 0.5;
   h.stepRaf();
   assert.equal(h.getActiveBeatNumber(), 0);
@@ -720,7 +735,7 @@ test("Visual sync offset defaults to 0ms and cleanly leads/lags timeline scaled 
   h0.stepRaf();
   assert.equal(h0.getActiveBeatNumber(), 0);
 
-  // With +40ms visual lead (compensating display lag), at beatOffsetSec - 0.02s -> Count 1 already active!
+  // Device compensation can lead later beats, but the intro must stay unlit.
   const hLead = createAppHarness({
     h4_dpa_visual_offset_ms: "40",
   });
@@ -728,7 +743,10 @@ test("Visual sync offset defaults to 0ms and cleanly leads/lags timeline scaled 
   await selectSongInSession(hLead, "100-boom-bap-backpack");
   hLead.audio.currentTime = song.beatOffsetSec - 0.02;
   hLead.stepRaf();
-  assert.equal(hLead.getActiveBeatNumber(), 1, "+40ms visual lead must advance Count 1 across boundary");
+  assert.equal(hLead.getActiveBeatNumber(), 0, "Visual lead cannot light up the intro");
+  hLead.audio.currentTime = hLead.getSongTimeForBeat(song, 1) - 0.02;
+  hLead.stepRaf();
+  assert.equal(hLead.getActiveBeatNumber(), 2, "Visual lead still compensates later beats");
 
   // With -40ms visual lag (compensating Bluetooth/HDMI speaker latency), at beatOffsetSec + 0.02s -> still unlit!
   const hLag = createAppHarness({
@@ -837,9 +855,9 @@ test("Own Music mode supports manual Tap BPM phase recalibration without claimin
 });
 
 // =========================================================================
-// 10. Musical Count 1, Intro Inactivity, & "Get Ready!" Status Across All 24 Tracks
+// 10. Musical Count 1, Intro Inactivity, & "Get Ready!" Status Across All 13 Tracks
 // =========================================================================
-test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 across all 24 tracks", async () => {
+test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 across all 13 tracks", async () => {
   const h = createAppHarness();
   h.el("startRandomDpaBtn").click();
   await selectSongInSession(h, "115-block-party-brass");
@@ -847,7 +865,7 @@ test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 acros
   const bp = h.SONGS.find((s) => s.id === "115-block-party-brass");
   assert.equal(h.getSongCountOneBeat(bp), 36, "Block Party Brass must wait until full drum groove at beat 36");
   const c1Sec = h.getSongFirstCountOneSec(bp);
-  assert.ok(c1Sec > 18.70 && c1Sec < 18.85, `Expected Block Party Brass danceable Count 1 near 18.77s, got ${c1Sec.toFixed(3)}s`);
+  assert.ok(c1Sec > 19.05 && c1Sec < 19.25, `Expected Block Party Brass danceable Count 1 near 19.13s, got ${c1Sec.toFixed(3)}s`);
 
   const initialMove = h.getMoveTitle();
 
@@ -884,9 +902,9 @@ test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 acros
   assert.equal(h.getActiveBeatNumber(), 1, "Auto move transition must occur on musical Count 1");
   assert.notEqual(h.getMoveTitle(), initialMove, "2x8 automatic move switch must fire at phrase beat 16 (raw beat 52)");
 
-  // Verify every song with countOneBeat > 0 (19 tracks) shows "Get Ready!" during intro and activates Count 1 at firstCountOneSec
+  // Verify every song with countOneBeat > 0 (10 tracks) shows "Get Ready!" during intro and activates Count 1 at firstCountOneSec
   const introSongs = h.SONGS.filter((s) => h.getSongCountOneBeat(s) > 0);
-  assert.equal(introSongs.length, 19, "Expected 19 tracks with intro countOneBeat > 0");
+  assert.equal(introSongs.length, 10, "Expected 10 tracks with intro countOneBeat > 0");
   for (const s of introSongs) {
     const hSong = createAppHarness();
     hSong.el("startRandomDpaBtn").click();
@@ -906,13 +924,11 @@ test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 acros
     assert.equal(hSong.el("eightCountCycleLabel").textContent, "Count 1 of 2");
   }
 
-  // Verify all 5 immediate-groove tracks (countOneBeat = 0) remain preserved
+  // Verify all 3 immediate-groove tracks (countOneBeat = 0) remain preserved
   const immediateIds = [
     "100-boom-bap-backpack",
     "100-robot-factory-1",
-    "95-cool-down-cypher-2",
     "95-chalkboard-funk-1",
-    "95-chalkboard-funk-2",
   ];
   for (const id of immediateIds) {
     const hZero = createAppHarness();
@@ -1046,7 +1062,7 @@ test("First-time defaults use Beat Only, 100 BPM, Classic tier, Robot Factory (M
   assert.equal(hClean.getSyncState().currentBpm, 100);
   assert.equal(hClean.getSyncState().currentSongId, "100-robot-factory-1");
   assert.equal(hClean.el("songSelect").value, "100-robot-factory-1");
-  assert.ok(decodeURI(hClean.audio.src).includes("100-1-Robot Factory.mp3"));
+  assert.ok(decodeURI(hClean.audio.src).includes("100-robot-factory-mix-1.m4a"));
   assert.ok(hClean.el("musicStatusNote").textContent.startsWith("Choose a song and dance along!"));
 
   // Dismissing onboarding persists and does not reset audio mode/song
@@ -1088,7 +1104,7 @@ test("First-time defaults use Beat Only, 100 BPM, Classic tier, Robot Factory (M
   assert.equal(hReturning.getSyncState().currentBpm, 100);
   assert.equal(hReturning.getSyncState().currentSongId, "100-robot-factory-1");
   assert.equal(hReturning.el("songSelect").value, "100-robot-factory-1");
-  assert.ok(decodeURI(hReturning.audio.src).includes("100-1-Robot Factory.mp3"));
+  assert.ok(decodeURI(hReturning.audio.src).includes("100-robot-factory-mix-1.m4a"));
 
   // Teacher deliberately selects a faster 115 BPM track during the session -> respected
   hReturning.bpmTierBtns[3].click(); // 115 tier
@@ -1116,24 +1132,31 @@ test("First-time defaults use Beat Only, 100 BPM, Classic tier, Robot Factory (M
   assert.equal(hReturning.getSyncState().currentGrooveId, grooveBeforePause);
   assert.equal(hReturning.el("totalTimerDisplay").textContent, timerBeforePause);
 
-  // Closing and starting a new session (via second DPA START button) restores beginner-friendly defaults
+  // Closing and starting a new session (via second DPA START button) restores 100 BPM defaults
+  // and selects another verified eligible 100 BPM song
   hReturning.el("closeModalBtn").click();
   hReturning.el("startRandomDpaBtn2").click();
   await hReturning.flushMicrotasks();
   assert.equal(hReturning.getSyncState().currentGrooveId, "bounce");
   assert.equal(hReturning.getSyncState().audioMode, "beat");
   assert.equal(hReturning.getSyncState().currentBpm, 100);
-  assert.equal(hReturning.getSyncState().currentSongId, "100-robot-factory-1");
+  const secondSessionSongId = hReturning.getSyncState().currentSongId;
+  const secondSessionSong = hReturning.SONGS.find((s) => s.id === secondSessionSongId);
+  assert.ok(secondSessionSong && secondSessionSong.bpm === 100 && hReturning.syncApi.isSongEligibleForSession(secondSessionSong, 100));
   selectAudioMode(hReturning, "songs");
   await hReturning.flushMicrotasks();
   assert.equal(hReturning.getSyncState().currentBpm, 100);
-  assert.equal(hReturning.getSyncState().currentSongId, "100-robot-factory-1");
-  assert.ok(decodeURI(hReturning.audio.src).includes("100-1-Robot Factory.mp3"));
+  assert.equal(hReturning.getSyncState().currentSongId, secondSessionSongId);
+  assert.ok(decodeURI(hReturning.audio.src).endsWith(".m4a"));
 
-  // Completed-session restart ("↻ Start Again") also restores beginner-friendly defaults
+  // Completed-session restart ("↻ Start Again") also restores 100 BPM defaults and selects another eligible track
   hReturning.bpmTierBtns[3].click(); // switch to 115 BPM
   await hReturning.flushMicrotasks();
   assert.equal(hReturning.getSyncState().currentBpm, 115);
+  // Advance past intro Count 1 so the 5:00 active DPA timer counts down to 00:00
+  const bpSong = hReturning.SONGS.find((s) => s.id === "115-block-party-brass");
+  hReturning.audio.currentTime = hReturning.getSongFirstCountOneSec(bpSong) + 0.05;
+  hReturning.stepRaf();
   for (let i = 0; i < 305; i++) hReturning.stepSecondTimers();
   assert.equal(hReturning.el("totalTimerDisplay").textContent, "00:00");
   hReturning.el("playPauseBtn").click(); // "↻ Start Again"
@@ -1141,7 +1164,8 @@ test("First-time defaults use Beat Only, 100 BPM, Classic tier, Robot Factory (M
   assert.equal(hReturning.getSyncState().currentGrooveId, "bounce");
   assert.equal(hReturning.getSyncState().audioMode, "beat");
   assert.equal(hReturning.getSyncState().currentBpm, 100);
-  assert.equal(hReturning.getSyncState().currentSongId, "100-robot-factory-1");
+  const restartSong = hReturning.SONGS.find((s) => s.id === hReturning.getSyncState().currentSongId);
+  assert.ok(restartSong && restartSong.bpm === 100 && hReturning.syncApi.isSongEligibleForSession(restartSong, 100));
 
   // Invalid saved preferences fall back cleanly to the new defaults
   const hInvalid = createAppHarness({
@@ -1290,4 +1314,160 @@ test("closing the player cancels an immediate switch cue and resets Quick Demo",
   assert.equal(cue.isLiveAt(cue.when + 0.05), false);
   h.el("startRandomDpaBtn").click();
   assert.equal(h.el("totalTimerDisplay").textContent, "05:00");
+});
+
+// =========================================================================
+// 18. Continuous 5-Minute Playback Contract, Intro Protection, & Failure Recovery
+// =========================================================================
+test("a normal song end loops the same track, retains completed bars and finishes at five minutes", async () => {
+  const h = createAppHarness();
+  assert.equal(h.audio.preload, "metadata");
+  assert.equal(h.audio.src, "");
+
+  h.el("startRandomDpaBtn").click();
+  await selectSongInSession(h, "115-block-party-brass");
+  const song = h.SONGS.find(track => track.id === "115-block-party-brass");
+  const atBeat = beat => h.getSongTimeForBeat(song, h.getSongCountOneBeat(song) + beat + 0.05);
+  assert.equal(h.audio.currentTime, 0, "Start at the natural beginning");
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "04:59");
+  assert.equal(h.getActiveBeatNumber(), 0);
+  h.audio.currentTime = atBeat(0);
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+  h.audio.currentTime = atBeat(8);
+  h.stepRaf();
+  const beforeLoop = h.getSyncState();
+  assert.equal(beforeLoop.moveBarsCompleted, 1);
+  const source = h.audio.src;
+  for (let i = 0; i < 240; i++) h.stepSecondTimers();
+
+  h.setDeferAudioPlay(true);
+  h.audio.currentTime = song.durationSec;
+  h.audio.emit("ended");
+  h.audio.emit("seeked");
+  assert.equal(h.audio.currentTime, 0);
+  assert.equal(h.audio.src, source);
+  assert.equal(h.getActiveBeatNumber(), 0);
+  assert.equal(h.getSyncState().moveBarsCompleted, 1);
+  assert.equal(h.getSyncState().currentGrooveId, beforeLoop.currentGrooveId);
+  assert.equal(h.getSyncState().nextGrooveId, beforeLoop.nextGrooveId);
+  assert.equal(h.getSyncState().songFallbackActive, false);
+  for (let i = 0; i < 3; i++) h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "00:59", "Loop buffering is excluded");
+
+  h.pendingPlayResolvers[0].resolve();
+  await h.flushMicrotasks();
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "00:58", "The replayed intro counts");
+  h.audio.currentTime = atBeat(0);
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+  assert.equal(h.getSyncState().moveBarsCompleted, 1);
+  h.audio.currentTime = atBeat(8);
+  h.stepRaf();
+  assert.equal(h.getSyncState().currentGrooveId, beforeLoop.nextGrooveId, "Only one additional bar is needed");
+  for (let i = 0; i < 58; i++) h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "00:00");
+  assert.equal(h.el("starCount").textContent, "1");
+  assert.equal(h.getSyncState().isPlaying, false);
+  h.audio.emit("ended");
+  assert.equal(h.pendingPlayResolvers.length, 1, "Completion must not start another loop");
+});
+
+test("Both startup and mid-session audio failures recover without swapping or restarting a song", async () => {
+  // 1) Failure before the chosen song can start must keep the selected track.
+  const hPre = createAppHarness();
+  hPre.el("startRandomDpaBtn").click();
+  await hPre.flushMicrotasks();
+  hPre.setDeferAudioPlay(true);
+  selectAudioMode(hPre, "songs");
+  assert.equal(hPre.getSyncState().currentSongId, "100-robot-factory-1");
+  assert.equal(hPre.getSyncState().sessionSongStarted, false);
+
+  // Trigger media error before playback starts
+  hPre.audio.emit("error");
+  assert.equal(hPre.getSyncState().currentSongId, "100-robot-factory-1");
+  assert.equal(hPre.getSyncState().songFallbackActive, true);
+  assert.equal(hPre.audio.paused, true);
+  hPre.pendingPlayResolvers[0].resolve();
+  await hPre.flushMicrotasks();
+  assert.equal(hPre.getSyncState().songFallbackActive, true);
+
+  // 2) Mid-session failure: after playback has started, error must NOT silently swap to a different song
+  const hMid = createAppHarness();
+  hMid.el("startRandomDpaBtn").click();
+  await selectSongInSession(hMid, "100-boom-bap-backpack");
+  assert.equal(hMid.getSyncState().sessionSongStarted, true);
+  const activeSrc = hMid.audio.src;
+  hMid.audio.emit("error");
+  assert.equal(hMid.getSyncState().currentSongId, "100-boom-bap-backpack", "Mid-session error must not silently swap songs");
+  assert.equal(hMid.audio.src, activeSrc);
+  assert.equal(hMid.getSyncState().songFallbackActive, true);
+  assert.ok(hMid.el("musicStatusNote").textContent.includes("Built-In Beat"));
+});
+
+test("eligibility uses 300 seconds of original track duration regardless of tempo or intro", () => {
+  const h = createAppHarness();
+  assert.equal(h.syncApi.isSongEligibleForSession({ durationSec: 300, exactBpm: 100, countOneBeat: 32 }), true);
+  assert.equal(h.syncApi.isSongEligibleForSession({ durationSec: 299.999 }), false);
+  assert.equal(h.syncApi.isSongEligibleForSession({ durationSec: NaN }), false);
+});
+
+test("manual and tapped BPM use the global 75–145 range, preserving the playhead", async () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  await selectSongInSession(h, "100-sunday-sneakers");
+  const song = h.SONGS.find(track => track.id === "100-sunday-sneakers");
+  h.audio.currentTime = 45;
+  const src = h.audio.src;
+  for (let i = 0; i < 30; i++) h.el("bpmDownBtn").click();
+  assert.equal(h.getSyncState().currentBpm, 75);
+  for (let i = 0; i < 30; i++) h.el("bpmUpBtn").click();
+  assert.equal(h.getSyncState().currentBpm, 145);
+  assert.equal(h.audio.playbackRate, 145 / song.exactBpm);
+  assert.equal(h.el("bpmUpBtn").disabled, true);
+  h.el("bpmDownBtn").click();
+  for (let i = 0; i < 5; i++) {
+    h.advancePerfNow(250);
+    h.el("tapBpmBtn").click();
+  }
+  assert.equal(h.getSyncState().currentBpm, 145);
+  assert.equal(h.audio.src, src);
+  assert.equal(h.audio.currentTime, 45);
+  assert.equal(h.getSyncState().songFallbackActive, false);
+});
+
+test("intro playback counts, loading and buffering do not, and pause retains fractional time", async () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  h.setDeferAudioPlay(true);
+  selectAudioMode(h, "songs");
+  for (let i = 0; i < 3; i++) h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "05:00");
+
+  h.pendingPlayResolvers[0].resolve();
+  await h.flushMicrotasks();
+  h.setDeferAudioPlay(false);
+  h.audio.currentTime = 0;
+  h.stepRaf();
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "04:59");
+  assert.equal(h.getActiveBeatNumber(), 0);
+
+  h.audio.emit("waiting");
+  for (let i = 0; i < 3; i++) h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "04:59");
+  h.audio.emit("playing");
+  h.advancePerfNow(700);
+  const playhead = 2;
+  h.audio.currentTime = playhead;
+  h.el("playPauseBtn").click();
+  h.advancePerfNow(11000);
+  h.el("playPauseBtn").click();
+  await h.flushMicrotasks();
+  assert.equal(h.audio.currentTime, playhead);
+  h.advancePerfNow(340);
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "04:57");
 });
