@@ -203,8 +203,7 @@ for (const browser of BROWSERS) {
             id: s.id,
             elDuration: a.duration,
             metaDuration: s.durationSec,
-            usableWallSec: sync.getSongUsableDurationSec(s, s.bpm),
-            eligible: sync.isSongEligibleForSession(s, s.bpm),
+            eligible: sync.isSongEligibleForSession(s),
           });
           a.removeAttribute("src");
           a.load();
@@ -217,70 +216,67 @@ for (const browser of BROWSERS) {
         assert.ok(r.elDuration >= 300, `${r.id} real browser duration ${r.elDuration}s < 300s`);
         assert.ok(Math.abs(r.elDuration - r.metaDuration) < 0.5, `${r.id} duration mismatch: browser=${r.elDuration}, meta=${r.metaDuration}`);
         assert.equal(r.eligible, true, `${r.id} must be eligible`);
-        assert.ok(r.usableWallSec >= 300, `${r.id} usable wall-clock duration ${r.usableWallSec}s < 300s`);
       }
 
-      // 3. Real player flow: DPA START -> H4 Songs -> Block Party Brass -> Get Ready! lead-in -> Count 1 -> Pause/Resume -> Near-300s sync
+      // Use the real media element's ended event to exercise a same-file loop.
       const flow = await evalJs(`(async () => {
-        document.getElementById("startRandomDpaBtn").click();
-        await new Promise((r) => setTimeout(r, 100));
-        document.querySelector('[data-audio-mode="songs"]').click();
-        await new Promise((r) => setTimeout(r, 150));
-        document.querySelector('[data-bpm-tier="115"]').click();
-        const deadline = performance.now() + 5000;
-        while (performance.now() < deadline) {
-          const sync = window.__h4DpaSync;
-          const media = sync.getAudioElement();
-          if (!media.paused && !media.seeking && media.currentTime >= 17.053) break;
-          await new Promise(r => setTimeout(r, 30));
-        }
-
         const sync = window.__h4DpaSync;
         const audio = sync.getAudioElement();
-        const bp = sync.getCurrentSong();
-        const stateAfterStart = sync.getState();
-
-        // Pause and resume preserves currentTime
-        const tBeforePause = audio.currentTime;
-        document.getElementById("playPauseBtn").click();
-        await new Promise((r) => setTimeout(r, 120));
-        const pausedFlag = audio.paused;
-        document.getElementById("playPauseBtn").click();
-        await new Promise((r) => setTimeout(r, 250));
-        const tAfterResume = audio.currentTime;
-
-        // Seek right past Count 1 and verify active beat & timer still locked to single song
-        const c1Sec = sync.getSongFirstCountOneSec(bp);
-        audio.currentTime = c1Sec + 0.08;
-        await new Promise((r) => setTimeout(r, 150));
-        const stateAtC1 = sync.getState();
-
-        // Seek near +295s into active session and verify song stays locked & beat sync active
-        audio.currentTime = c1Sec + 295.0;
-        await new Promise((r) => setTimeout(r, 150));
-        const stateNearEnd = sync.getState();
-
-        document.getElementById("closeModalBtn").click();
-        return {
-          songId: bp.id,
-          startOffsetSec: bp.startOffsetSec,
-          tBeforePause,
-          pausedFlag,
-          tAfterResume,
-          stateAfterStart,
-          stateAtC1,
-          stateNearEnd,
+        const waitFor = async (condition, message) => {
+          const deadline = performance.now() + 8000;
+          while (!condition()) {
+            if (performance.now() >= deadline) throw new Error(message);
+            await new Promise(resolve => setTimeout(resolve, 30));
+          }
         };
+        document.getElementById("startRandomDpaBtn").click();
+        document.querySelector('[data-audio-mode="songs"]').click();
+        document.querySelector('[data-bpm-tier="115"]').click();
+        await waitFor(() => audio.currentSrc.endsWith("115-block-party-brass.m4a") &&
+          !audio.paused && !audio.seeking && audio.currentTime > 0.05, "Opening media didn't play");
+
+        const song = sync.getCurrentSong();
+        const src = audio.currentSrc;
+        const c1Sec = sync.getSongFirstCountOneSec(song);
+        const initialPosition = audio.currentTime;
+        await waitFor(() => sync.getState().totalSecondsLeft < 300, "Intro didn't count down");
+        const intro = sync.getState();
+
+        document.getElementById("playPauseBtn").click();
+        const pausedFlag = audio.paused;
+        const pausedPosition = audio.currentTime;
+        document.getElementById("playPauseBtn").click();
+        await waitFor(() => audio.currentTime > pausedPosition, "Resume didn't advance");
+
+        audio.currentTime = c1Sec + 0.08;
+        await waitFor(() => sync.getState().hasActiveBeat, "Count 1 stayed dark");
+
+        const beforeLoop = sync.getState();
+        for (let i = 0; i < 6; i++) document.getElementById("bpmUpBtn").click();
+        let ended = false;
+        audio.addEventListener("ended", () => { ended = true; }, { once: true });
+        audio.currentTime = audio.duration - 0.25;
+        await waitFor(() => ended && !audio.paused && !audio.seeking && audio.currentTime < 1,
+          "The selected track didn't replay after its natural end");
+
+        const loop = sync.getState();
+        const loopSrc = audio.currentSrc;
+        const loopPosition = audio.currentTime;
+        document.getElementById("closeModalBtn").click();
+        return { songId: song.id, src, initialPosition, intro, pausedFlag, beforeLoop, loop, loopSrc, loopPosition };
       })()`);
 
       assert.equal(flow.songId, "115-block-party-brass");
+      assert.ok(flow.initialPosition < 1, "Natural intro must start near zero");
+      assert.ok(flow.intro.totalSecondsLeft < 300 && !flow.intro.hasActiveBeat, "The intro counts with beats hidden");
       assert.equal(flow.pausedFlag, true);
-      assert.ok(flow.tBeforePause >= flow.startOffsetSec - 0.1, `Expected playback near startOffsetSec (${flow.startOffsetSec}), got ${flow.tBeforePause}`);
-      assert.ok(flow.tAfterResume >= flow.tBeforePause, "Resume must continue forward from paused time");
-      assert.equal(flow.stateAtC1.hasActiveBeat, true, "Beat counter must activate at Count 1");
-      assert.equal(flow.stateAtC1.isWaitingForIntro, false);
-      assert.equal(flow.stateNearEnd.currentSongId, "115-block-party-brass", "Single track must remain locked at +295s");
-      assert.equal(flow.stateNearEnd.hasActiveBeat, true, "Beat sync must remain active at +295s");
+      assert.equal(flow.loop.currentBpm, 145);
+      assert.equal(flow.loop.currentSongId, flow.songId);
+      assert.equal(flow.loopSrc, flow.src);
+      assert.ok(flow.loopPosition < 1);
+      assert.equal(flow.loop.songFallbackActive, false);
+      assert.equal(flow.loop.hasActiveBeat, false);
+      assert.ok(flow.loop.totalSecondsLeft <= flow.beforeLoop.totalSecondsLeft);
     } finally {
       if (cdp) cdp.close();
       proc.kill();
