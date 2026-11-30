@@ -3018,6 +3018,16 @@
       flex-shrink: 0;
     }
 
+    .dance-party-media {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .dance-party-crew {
       flex: 1 1 auto;
       min-height: 0;
@@ -3027,6 +3037,33 @@
       justify-content: center;
       gap: 4px;
       padding: 0 4px 4px;
+    }
+
+    .dance-party-media .dance-party-crew {
+      position: absolute;
+      inset: 0;
+    }
+
+    .dance-party-crew[hidden] {
+      display: none !important;
+    }
+
+    .dance-party-video {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(20, 20, 20, 0.14);
+      position: relative;
+      z-index: 2;
+      opacity: 0;
+    }
+
+    .dance-party-video.is-ready {
+      opacity: 1;
     }
 
     .dance-party-dancer {
@@ -4357,11 +4394,17 @@
       }
 
       function syncVideoMotion() {
-        document.querySelectorAll("video.move-video").forEach((video) => {
+        document.querySelectorAll("video.move-video, video.dance-party-video").forEach((video) => {
           if (video.dataset.previewSrc) syncPreviewVideo(video);
           else if (isMotionReduced()) video.pause();
-          else if (isPlaying) video.play().catch(() => { });
+          else if (isPlaying) {
+            if (video.classList.contains("dance-party-video")) enforceSilentDancePartyVideo(video);
+            video.play().catch(() => { });
+          }
         });
+        if (currentIntervalType === DANCE_PARTY_ID && playerModal && playerModal.classList.contains("is-open")) {
+          mountStageMedia(null);
+        }
       }
 
       function createStageVideoElement(g) {
@@ -4987,6 +5030,30 @@
         },
       ];
 
+      const DANCE_PARTY_VIDEOS = [
+        {
+          id: "group-dance-1",
+          src: "GroupDance1.mp4",
+          width: 720,
+          height: 1280,
+          label: "H4 Hip-Hop Crew Dance Party video 1",
+        },
+        {
+          id: "group-dance-2",
+          src: "GroupDance2.mp4",
+          width: 720,
+          height: 1280,
+          label: "H4 Hip-Hop Crew Dance Party video 2",
+        },
+        {
+          id: "dance-3",
+          src: "Dance3.mp4",
+          width: 1280,
+          height: 720,
+          label: "H4 Hip-Hop Crew Dance Party video 3",
+        },
+      ];
+
       let currentIntervalType = "groove"; // "groove" | "dance-party"
       let completedGrooveIds = new Set();
       let totalWildcardsShown = 0;
@@ -4996,7 +5063,51 @@
       let dancePartyChallengeBag = [];
       let lastDancePartyChallengeId = null;
       let activeDancePartyChallenge = null;
+      let nextDancePartyVideoIndex = 0;
+      let activeDancePartyVideo = null;
       let dancePartyRng = () => Math.random();
+
+      function getNextDancePartyVideo() {
+        return DANCE_PARTY_VIDEOS[nextDancePartyVideoIndex % DANCE_PARTY_VIDEOS.length];
+      }
+
+      function advanceDancePartyVideo() {
+        const chosen = getNextDancePartyVideo();
+        nextDancePartyVideoIndex = (nextDancePartyVideoIndex + 1) % DANCE_PARTY_VIDEOS.length;
+        return chosen;
+      }
+
+      function enforceSilentDancePartyVideo(video) {
+        if (!video) return;
+        video.defaultMuted = true;
+        video.muted = true;
+        video.volume = 0;
+        video.controls = false;
+        if (typeof video.setAttribute === "function") video.setAttribute("muted", "");
+        if (typeof video.removeAttribute === "function") video.removeAttribute("controls");
+      }
+
+      function createDancePartyVideoElement(spec) {
+        const video = document.createElement("video");
+        video.className = "dance-party-video";
+        video.setAttribute("data-dance-party-video", spec.id);
+        video.setAttribute("width", String(spec.width));
+        video.setAttribute("height", String(spec.height));
+        video.setAttribute("preload", "auto");
+        video.setAttribute("aria-label", spec.label);
+        enforceSilentDancePartyVideo(video);
+        video.loop = true;
+        video.playsInline = true;
+        video.setAttribute("playsinline", "");
+        video.setAttribute("loop", "");
+        video.addEventListener("volumechange", () => {
+          if (!video.muted || video.volume !== 0) {
+            enforceSilentDancePartyVideo(video);
+          }
+        });
+        video.src = spec.src;
+        return video;
+      }
 
       function nextDancePartyRandom() {
         const val = Number(dancePartyRng());
@@ -5040,6 +5151,8 @@
         dancePartyChallengeBag = [];
         lastDancePartyChallengeId = null;
         activeDancePartyChallenge = null;
+        nextDancePartyVideoIndex = 0;
+        activeDancePartyVideo = null;
       }
 
       function isStandardFiveMinRandomSession() {
@@ -5126,10 +5239,12 @@
       function renderDancePartyStageArtwork() {
         return `<div class="dance-party-stage" role="img" aria-label="H4 Hip-Hop Crew celebrating Dance Party freestyle">
           <span class="dance-party-badge">★ FREESTYLE CREW ★</span>
-          <div class="dance-party-crew">
-            <img class="dance-party-dancer" src="images/characters/ace.png" alt="Ace" decoding="async">
-            <img class="dance-party-dancer dance-party-dancer--center" src="images/characters/maya.png" alt="Maya" decoding="async">
-            <img class="dance-party-dancer" src="images/characters/kai.png" alt="Kai" decoding="async">
+          <div class="dance-party-media">
+            <div class="dance-party-crew">
+              <img class="dance-party-dancer" src="images/characters/ace.png" alt="Ace" decoding="async">
+              <img class="dance-party-dancer dance-party-dancer--center" src="images/characters/maya.png" alt="Maya" decoding="async">
+              <img class="dance-party-dancer" src="images/characters/kai.png" alt="Kai" decoding="async">
+            </div>
           </div>
         </div>`;
       }
@@ -5230,6 +5345,13 @@
       let currentStageMediaKey = "";
       let stagePreload = { grooveId: null, video: null, errored: false };
 
+      function cleanupActiveStageVideo() {
+        const activeVideo = stageDancerWrap.querySelector("video.move-video, video.dance-party-video");
+        if (activeVideo) {
+          activeVideo.pause();
+        }
+      }
+
       function clearStagePreload() {
         if (stagePreload.video) {
           stagePreload.video.pause();
@@ -5245,7 +5367,20 @@
           return;
         }
         if (isNextIntervalDanceParty()) {
+          if (isMotionReduced()) {
+            clearStagePreload();
+            return;
+          }
+          const nextDpVideo = getNextDancePartyVideo();
+          const preloadKey = `${DANCE_PARTY_ID}:${nextDpVideo.id}`;
+          if (stagePreload.grooveId === preloadKey && stagePreload.video && !stagePreload.errored) return;
           clearStagePreload();
+          const video = createDancePartyVideoElement(nextDpVideo);
+          stagePreload = { grooveId: preloadKey, video, errored: false };
+          video.addEventListener("error", () => {
+            if (stagePreload.video === video) stagePreload.errored = true;
+          }, { once: true });
+          if (typeof video.load === "function") video.load();
           return;
         }
         const nextG = GROOVES[nextGrooveIdx];
@@ -5264,14 +5399,88 @@
 
       function mountStageMedia(g) {
         if (currentIntervalType === DANCE_PARTY_ID) {
-          if (currentStageMediaKey === DANCE_PARTY_ID) {
+          const videoSpec = activeDancePartyVideo || getNextDancePartyVideo();
+          const mediaState = isOfflineMode() ? "off" : (isMotionReduced() ? "reduced" : "on");
+          const mediaKey = `${DANCE_PARTY_ID}:${videoSpec.id}:${mediaState}`;
+          if (mediaKey === currentStageMediaKey) {
+            const existingVideo = stageDancerWrap.querySelector("video.dance-party-video");
+            if (!existingVideo || (existingVideo.readyState || 0) >= 2) {
+              prepareNextStageVideo();
+            }
+            return;
+          }
+
+          cleanupActiveStageVideo();
+          currentStageMediaKey = mediaKey;
+          const seq = ++stageMediaSeq;
+          stageDancerWrap.innerHTML = renderDancePartyStageArtwork();
+          if (mediaState !== "on") {
             prepareNextStageVideo();
             return;
           }
-          currentStageMediaKey = DANCE_PARTY_ID;
-          stageMediaSeq++;
-          stageDancerWrap.innerHTML = renderDancePartyStageArtwork();
-          prepareNextStageVideo();
+
+          const mediaHost = stageDancerWrap.querySelector(".dance-party-media") || stageDancerWrap;
+          const fallbackCrew = stageDancerWrap.querySelector(".dance-party-crew");
+          const preloadKey = `${DANCE_PARTY_ID}:${videoSpec.id}`;
+          let stageVideo;
+          if (stagePreload.grooveId === preloadKey && stagePreload.video && !stagePreload.errored) {
+            stageVideo = stagePreload.video;
+            stagePreload = { grooveId: null, video: null, errored: false };
+            try {
+              if ((stageVideo.readyState || 0) >= 1 && stageVideo.currentTime > 0) {
+                stageVideo.currentTime = 0;
+              }
+            } catch (_) { }
+          } else {
+            stageVideo = createDancePartyVideoElement(videoSpec);
+          }
+
+          enforceSilentDancePartyVideo(stageVideo);
+          if (typeof mediaHost.insertBefore === "function") {
+            mediaHost.insertBefore(stageVideo, mediaHost.firstChild || null);
+          } else {
+            mediaHost.appendChild(stageVideo);
+          }
+
+          const revealVideo = () => {
+            if (seq !== stageMediaSeq) return;
+            enforceSilentDancePartyVideo(stageVideo);
+            stageVideo.classList.add("is-ready");
+            if (fallbackCrew) fallbackCrew.hidden = true;
+            prepareNextStageVideo();
+          };
+
+          const handleVideoError = () => {
+            if (seq !== stageMediaSeq) return;
+            stageVideo.pause();
+            if (typeof stageVideo.remove === "function") stageVideo.remove();
+            if (fallbackCrew) fallbackCrew.hidden = false;
+            prepareNextStageVideo();
+          };
+
+          if ((stageVideo.readyState || 0) >= 2) {
+            revealVideo();
+          } else {
+            stageVideo.addEventListener("loadeddata", revealVideo, { once: true });
+            stageVideo.addEventListener("canplay", revealVideo, { once: true });
+            stageVideo.addEventListener("error", handleVideoError, { once: true });
+          }
+
+          if (isPlaying && !isMotionReduced()) {
+            enforceSilentDancePartyVideo(stageVideo);
+            const playResult = stageVideo.play();
+            if (playResult && typeof playResult.catch === "function") {
+              playResult.catch(() => {
+                if (seq !== stageMediaSeq) return;
+                if (stageVideo.paused) {
+                  stageVideo.classList.remove("is-ready");
+                  if (fallbackCrew) fallbackCrew.hidden = false;
+                }
+              });
+            }
+          } else {
+            stageVideo.pause();
+          }
           return;
         }
 
@@ -5284,6 +5493,7 @@
           return;
         }
 
+        cleanupActiveStageVideo();
         currentStageMediaKey = mediaKey;
         const seq = ++stageMediaSeq;
         stageDancerWrap.innerHTML = renderMoveMedia(g, true);
@@ -5446,6 +5656,7 @@
           const countsLabel = quickDemoMode ? "1×8 Quick" : `${totalCycles}×8 Counts`;
           switchTimerDisplay.textContent = `${countsLabel} · ${beatsLeft}b`;
           const nextIsWildcard = isNextIntervalDanceParty();
+          if (nextIsWildcard) prepareNextStageVideo();
           if (hasActiveBeat && beatsLeft <= 4 && totalSecondsLeft > 3) {
             upNextBanner.classList.add("is-alert");
             upNextBanner.classList.remove("is-wildcard-next");
@@ -5503,6 +5714,7 @@
               // Resume foundational sequence after Dance Party without losing the queued groove
               currentIntervalType = "groove";
               activeDancePartyChallenge = null;
+              activeDancePartyVideo = null;
               currentGrooveIdx = nextGrooveIdx;
               nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
             } else {
@@ -5532,9 +5744,11 @@
                 groovesCompletedSinceLastWildcard = 0;
                 phase3TargetGap = rollPhase3TargetGap();
                 activeDancePartyChallenge = drawNextDancePartyChallenge();
+                activeDancePartyVideo = advanceDancePartyVideo();
               } else {
                 currentIntervalType = "groove";
                 activeDancePartyChallenge = null;
+                activeDancePartyVideo = null;
                 currentGrooveIdx = nextGrooveIdx;
                 nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
               }
@@ -6036,7 +6250,7 @@
         songLoadSeq++;
         playerStage.classList.remove("is-playing");
         playPauseBtn.textContent = "▶ Resume (Space)";
-        const stageVideo = stageDancerWrap.querySelector("video.move-video");
+        const stageVideo = stageDancerWrap.querySelector("video.move-video, video.dance-party-video");
         if (stageVideo) stageVideo.pause();
         stopBeatClocks();
         if (fadeSong) {
@@ -6212,8 +6426,11 @@
         isPlaying = true;
         playerStage.classList.add("is-playing");
         playPauseBtn.textContent = "⏸ Pause (Space)";
-        const stageVideo = stageDancerWrap.querySelector("video.move-video");
-        if (stageVideo && !isMotionReduced()) stageVideo.play().catch(() => { });
+        const stageVideo = stageDancerWrap.querySelector("video.move-video, video.dance-party-video");
+        if (stageVideo && !isMotionReduced()) {
+          if (stageVideo.classList.contains("dance-party-video")) enforceSilentDancePartyVideo(stageVideo);
+          stageVideo.play().catch(() => { });
+        }
         ensureAudio();
         syncBpmUI();
 
@@ -6304,6 +6521,7 @@
         stageMediaSeq++;
         currentStageMediaKey = "";
         clearStagePreload();
+        cleanupActiveStageVideo();
         stageDancerWrap.innerHTML = "";
         quickDemoMode = false;
         document.getElementById("quickDemoBtn").classList.remove("is-active");
@@ -6347,6 +6565,7 @@
         isOpeningRandomBounce = false;
         currentIntervalType = "groove";
         activeDancePartyChallenge = null;
+        activeDancePartyVideo = null;
         if (mode === "random") {
           currentGrooveIdx = nextGrooveIdx;
           nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
@@ -6772,6 +6991,8 @@
               groovesCompletedSinceLastWildcard,
               phase3TargetGap,
               activeDancePartyChallenge: activeDancePartyChallenge ? { ...activeDancePartyChallenge } : null,
+              activeDancePartyVideo: activeDancePartyVideo ? activeDancePartyVideo.src : null,
+              nextDancePartyVideo: getNextDancePartyVideo().src,
               currentBeatInEight,
               hasActiveBeat,
               isWaitingForIntro,
