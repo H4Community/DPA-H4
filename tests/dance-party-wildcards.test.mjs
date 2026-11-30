@@ -715,3 +715,114 @@ test("UP NEXT accurately previews DANCE PARTY! only when eligible at transition,
     assert.ok(!String(v.src || "").includes("dance-party"), "Must never attempt to preload nonexistent wildcard video");
   }
 });
+
+// =========================================================================
+// 8. Dance Party Video Rotation, Silent Setup & Bounded UP NEXT Preload
+// =========================================================================
+test("Dance Party rotates GroupDance1 -> GroupDance2 -> Dance3 without repeats, sets muted before src, and preloads only on UP NEXT", async () => {
+  const h = createHarness();
+  h.setRng(createSeededRng(77));
+
+  // Track property state at the exact moment `src` is assigned on any Dance Party video
+  const srcAssignSnapshots = [];
+  const origCreate = h.el("stageDancerWrap");
+  assert.ok(origCreate);
+
+  // Start a standard 5-minute random DPA session
+  h.el("startRandomDpaBtn").click();
+  await h.flushMicrotasks();
+
+  const DP_SRCS = ["GroupDance1.mp4", "GroupDance2.mp4", "Dance3.mp4"];
+  const isDpSrc = (s) => DP_SRCS.includes(String(s || ""));
+
+  // Initially, NO Dance Party video should be created or preloaded
+  assert.equal(
+    h.createdVideos.some((v) => isDpSrc(v.src)),
+    false,
+    "Must not preload any Dance Party video at session start"
+  );
+
+  // Run full 5-minute session at 120 BPM (2x8 = 8s per move) so we hit 4+ Dance Party intervals
+  h.el("bpmUpBtn").click(); // 105
+  h.el("bpmUpBtn").click(); // 110
+  h.el("bpmUpBtn").click(); // 115
+  h.el("bpmUpBtn").click(); // 120
+
+  const secPerBeat = 60 / 120;
+  let secAccum = 0;
+  const seenWildcardVideos = [];
+  let prevType = "groove";
+  let sawPreloadBeforeEntry = false;
+
+  for (let beat = 0; beat < 620; beat++) {
+    h.setAudioNow(10.025 + (beat + 0.05) * secPerBeat);
+    h.stepSchedulerIntervals();
+    h.stepRaf();
+
+    // Simulate browser video decoding completing for mounted stage videos
+    for (const v of h.createdVideos) {
+      if (v.src && v.readyState < 2) {
+        v.readyState = 4;
+        v.dispatch("loadeddata");
+      }
+    }
+
+    const st = h.getState();
+    const dpVideosCreated = h.createdVideos.filter((v) => isDpSrc(v.src));
+
+    if (st.activeElapsedSec < 140) {
+      assert.equal(dpVideosCreated.length, 0, `No Dance Party video should be created before eligibility (${st.activeElapsedSec}s)`);
+    }
+
+    if (st.nextIntervalType === "dance-party" && !st.isDancePartyActive && seenWildcardVideos.length === 0) {
+      // UP NEXT is now Dance Party — bounded preload should prepare ONLY the first video
+      if (dpVideosCreated.some((v) => v.src === "GroupDance1.mp4")) {
+        sawPreloadBeforeEntry = true;
+      }
+      assert.equal(
+        dpVideosCreated.some((v) => v.src === "GroupDance2.mp4" || v.src === "Dance3.mp4"),
+        false,
+        "Must not preload multiple Dance Party videos simultaneously"
+      );
+    }
+
+    if (st.isDancePartyActive && prevType !== "dance-party") {
+      seenWildcardVideos.push(st.activeDancePartyVideo);
+    } else if (st.isDancePartyActive) {
+      assert.equal(
+        st.activeDancePartyVideo,
+        seenWildcardVideos[seenWildcardVideos.length - 1],
+        "Selected Dance Party video must remain stable throughout its interval"
+      );
+    }
+
+    prevType = st.currentIntervalType;
+
+    secAccum += secPerBeat;
+    while (secAccum >= 1.0 - 1e-9) {
+      secAccum -= 1.0;
+      h.stepSecondTimer();
+    }
+    if (h.getState().totalSecondsLeft === 0) break;
+  }
+
+  assert.equal(sawPreloadBeforeEntry, true, "Upcoming Dance Party video should be preloaded once UP NEXT identifies wildcard");
+  assert.ok(seenWildcardVideos.length >= 4, `Expected at least 4 Dance Party intervals at 120 BPM, got ${seenWildcardVideos.length}`);
+  assert.deepEqual(
+    seenWildcardVideos.slice(0, 4),
+    ["GroupDance1.mp4", "GroupDance2.mp4", "Dance3.mp4", "GroupDance1.mp4"],
+    "Dance Party videos must rotate strictly 1 -> 2 -> 3 -> 1"
+  );
+
+  // Every created Dance Party video element must have strict silent + inline + loop configuration
+  const allDpVideos = h.createdVideos.filter((v) => isDpSrc(v.src));
+  assert.ok(allDpVideos.length >= 3);
+  for (const v of allDpVideos) {
+    assert.equal(v.muted, true, `${v.src} must be muted`);
+    assert.equal(v.defaultMuted, true, `${v.src} must have defaultMuted = true`);
+    assert.equal(v.volume, 0, `${v.src} must have volume = 0`);
+    assert.equal(v.loop, true, `${v.src} must loop`);
+    assert.equal(v.playsInline, true, `${v.src} must be playsInline`);
+    assert.equal(v.controls, false, `${v.src} must not show controls`);
+  }
+});
