@@ -4464,40 +4464,29 @@
 
       // 4. H4 Curated Music Library + Web Audio Boom-Bap Synthesizer
       const BPM_TIERS = [95, 100, 110, 115];
-      // Drum-transient verified beatgrids (48 kHz HPSS snare/kick attack alignment).
-      // Constant-BPM tracks use exactBpm + beatOffsetSec; variable-tempo tracks include
-      // smooth monotonic piecewise beatAnchors ([timeSec, beatIdx]) with zero anchor discontinuities.
-      // Optional countOneBeat (integer beat index >= 0, default 0) separates musical phrase Count 1
-      // from beat-grid timing so intro pickups stay unlit until the true musical 8-count begins.
+      // Drum-transient verified beatgrids (44.1 kHz AAC-LC M4A long-form library, >= 300s usable playback).
+      // Smooth monotonic piecewise beatAnchors ([timeSec, beatIdx]) maintain tight sync across full 5-minute sessions.
+      // countOneBeat marks the first clear danceable Count 1; startOffsetSec starts long-intro tracks 1 bar (4 beats)
+      // before Count 1 so students get a crisp "Get Ready!" lead-in without waiting through extended intros.
+      const MIN_SESSION_DURATION_SEC = 300;
       const SONGS = [
         // 115 BPM — High-Energy Hype
-        { id: "115-block-party-brass", title: "Block Party Brass", bpm: 115, exactBpm: 115.78, beatOffsetSec: 0.027, countOneBeat: 36, beatAnchors: [[0.027, 0], [16.69, 32], [34.886, 67], [65.527, 126], [87.313, 168], [105.959, 204], [119.923, 231], [158.683, 306], [177.779, 343]], src: "Music/115 - Block Party Brass.mp3" },
-        { id: "115-jumpstart-jam", title: "Jumpstart Jam", bpm: 115, exactBpm: 115.56, beatOffsetSec: 0.015, countOneBeat: 32, beatAnchors: [[0.015, 0], [21.823, 42], [96.124, 185], [196.285, 378]], src: "Music/115 - Jumpstart Jam.mp3" },
-        { id: "115-arcade-bounce", title: "Arcade Bounce", bpm: 115, exactBpm: 115.00, beatOffsetSec: 0.016, countOneBeat: 32, src: "Music/115-Arcade Bounce.mp3" },
-        { id: "115-recess-breakbeat-1", title: "Recess Breakbeat (Mix 1)", bpm: 115, exactBpm: 113.17, beatOffsetSec: 0.016, countOneBeat: 32, beatAnchors: [[0.016, 0], [62.603, 118], [109.796, 207], [189.815, 358]], src: "Music/115 - Recess Breakbeat.mp3" },
-        { id: "115-recess-breakbeat-2", title: "Recess Breakbeat (Mix 2)", bpm: 115, exactBpm: 113.00, beatOffsetSec: 1.075, countOneBeat: 16, src: "Music/115-Recess Breakbeat.mp3" },
+        { id: "115-block-party-brass", title: "Block Party Brass", bpm: 115, exactBpm: 115.81, beatOffsetSec: 0.389, countOneBeat: 36, startOffsetSec: 17.053, durationSec: 328.89, usableEndSec: 328.00, beatAnchors: [[0.389, 0], [1.935, 3], [4.046, 7], [11.344, 21], [20.167, 38], [28.508, 54], [29.008, 55], [33.187, 63], [65.889, 126], [66.95, 128], [80.921, 155], [83.029, 159], [87.144, 167], [91.318, 175], [93.367, 179], [97.535, 187], [100.625, 193], [101.164, 194], [103.21, 198], [106.859, 205], [124.933, 240], [125.474, 241], [128.036, 246], [133.229, 256], [153.356, 295], [155.457, 299], [157.489, 303], [159.591, 307], [162.145, 312], [162.691, 313], [169.895, 327], [185.515, 357], [186.532, 359], [209.408, 403], [216.137, 416], [216.676, 417], [221.838, 427], [244.669, 471], [248.79, 479], [252.958, 487], [260.184, 501], [264.341, 509], [270.004, 520], [271.064, 522], [274.141, 528], [275.203, 530], [277.763, 535], [279.853, 539], [303.087, 584], [304.667, 587], [306.701, 591], [307.765, 593], [311.355, 600], [311.898, 601], [314.457, 606], [328.406, 633]], src: "Music/115-block-party-brass.m4a" },
+        { id: "115-recess-breakbeat", title: "Recess Breakbeat", bpm: 115, exactBpm: 113.18, beatOffsetSec: 0.383, countOneBeat: 36, startOffsetSec: 17.340, durationSec: 361.35, usableEndSec: 359.00, beatAnchors: [[0.383, 0], [18.93, 35], [23.208, 43], [26.363, 49], [27.451, 51], [30.609, 57], [33.82, 63], [34.854, 65], [35.406, 66], [39.096, 73], [40.182, 75], [41.217, 77], [49.197, 92], [53.947, 101], [57.686, 108], [58.189, 109], [62.983, 118], [67.738, 127], [69.352, 130], [70.92, 133], [71.47, 134], [77.283, 145], [79.958, 150], [84.172, 158], [91.62, 172], [98.489, 185], [99.573, 187], [100.611, 189], [127.663, 240], [133.467, 251], [135.083, 254], [140.893, 265], [141.443, 266], [143.013, 269], [158.397, 298], [171.624, 323], [179.044, 337], [180.129, 339], [186.45, 351], [191.765, 361], [192.853, 363], [193.888, 365], [197.095, 371], [198.131, 373], [202.375, 381], [202.93, 382], [208.738, 393], [218.84, 412], [219.348, 413], [222.552, 419], [225.712, 425], [227.329, 428], [227.834, 429], [238.441, 449], [238.996, 450], [249.047, 469], [251.721, 474], [253.283, 477], [253.835, 478], [257.533, 485], [258.085, 486], [258.594, 487], [263.891, 497], [290.395, 547], [294.661, 555], [295.697, 557], [297.306, 560], [303.113, 571], [304.727, 574], [306.297, 577], [316.383, 596], [335.97, 633], [337.049, 635], [342.329, 645], [345.53, 651], [346.569, 653], [351.353, 662], [360.867, 680]], src: "Music/115-recess-breakbeat.m4a" },
         // 110 BPM — Upbeat Bounce
-        { id: "110-golden-era-groove", title: "Golden Era Groove", bpm: 110, exactBpm: 106.87, beatOffsetSec: 0.289, countOneBeat: 24, beatAnchors: [[0.289, 0], [66.599, 118], [117.712, 209], [143.518, 255], [155.312, 276], [188.394, 335], [205.793, 366], [213.077, 379]], src: "Music/110 - Golden Era Groove.mp3" },
-        { id: "110-locker-room-pep", title: "Locker Room Pep", bpm: 110, exactBpm: 108.03, beatOffsetSec: 0.317, countOneBeat: 40, beatAnchors: [[0.317, 0], [14.277, 25], [17.639, 31], [28.224, 50], [46.067, 82], [57.187, 102], [70.001, 125], [74.443, 133], [85.018, 152], [90.575, 162], [102.215, 183], [117.205, 210], [128.32, 230], [156.581, 281], [163.215, 293], [168.177, 302], [170.95, 307], [173.71, 312], [180.365, 324], [190.848, 343], [201.377, 362]], src: "Music/110 - Locker Room Pep.mp3" },
-        { id: "110-neon-streetlight", title: "Neon Streetlight", bpm: 110, exactBpm: 112.24, beatOffsetSec: 0.572, countOneBeat: 36, beatAnchors: [[0.572, 0], [19.475, 35], [26.946, 49], [56.229, 104], [57.291, 106], [57.816, 107], [58.331, 108], [59.387, 110], [71.756, 133], [83.04, 154], [88.942, 165], [105.54, 196], [119.445, 222], [125.857, 234], [138.115, 257], [169.055, 315], [194.115, 362], [206.4, 385], [219.207, 409]], src: "Music/110 - Neon Streetlight.mp3" },
-        { id: "110-taco-tuesday-bounce", title: "Taco Tuesday Bounce", bpm: 110, exactBpm: 113.61, beatOffsetSec: 1.135, countOneBeat: 32, beatAnchors: [[1.135, 0], [26.464, 48], [119.929, 225], [149.488, 281], [159.541, 300], [178.558, 336], [204.986, 386]], src: "Music/110 - Taco Tuesday Bounce.mp3" },
-        { id: "110-skate-floor-funk-1", title: "Skate Floor Funk (Mix 1)", bpm: 110, exactBpm: 113.43, beatOffsetSec: 1.347, countOneBeat: 30, beatAnchors: [[1.347, 0], [14.651, 25], [30.599, 55], [51.829, 95], [82.569, 153], [133.383, 249], [159.819, 299], [191.484, 359], [206.254, 387], [257.894, 485]], src: "Music/110 -1- Skate Floor Funk.mp3" },
-        { id: "110-skate-floor-funk-2", title: "Skate Floor Funk (Mix 2)", bpm: 110, exactBpm: 114.11, beatOffsetSec: 0.012, countOneBeat: 32, beatAnchors: [[0.012, 0], [44.74, 85], [152.518, 290], [171.955, 327], [202.965, 386], [256.613, 488]], src: "Music/110-2-Skate Floor Funk.mp3" },
+        { id: "110-golden-era-groove", title: "Golden Era Groove", bpm: 110, exactBpm: 106.88, beatOffsetSec: 0.969, countOneBeat: 28, startOffsetSec: 14.405, durationSec: 377.09, usableEndSec: 375.50, beatAnchors: [[0.969, 0], [14.965, 25], [17.799, 30], [18.339, 31], [23.954, 41], [27.91, 48], [29.577, 51], [30.16, 52], [65.543, 115], [68.378, 120], [68.916, 121], [70.621, 124], [72.285, 127], [124.534, 220], [128.442, 227], [130.147, 230], [131.809, 233], [142.488, 252], [143.029, 253], [144.735, 256], [145.274, 257], [146.976, 260], [148.639, 263], [154.842, 274], [160.99, 285], [167.182, 296], [169.963, 301], [185.121, 328], [196.872, 349], [198.577, 352], [199.118, 353], [219.933, 390], [232.837, 413], [233.983, 415], [235.083, 417], [239.575, 425], [286.208, 508], [286.75, 509], [292.941, 520], [293.483, 521], [297.43, 528], [297.971, 529], [300.796, 534], [305.825, 543], [306.411, 544], [308.068, 547], [308.65, 548], [310.314, 551], [316.516, 562], [328.275, 583], [328.857, 584], [330.519, 587], [331.099, 588], [331.637, 589], [346.797, 616], [351.82, 625], [376.523, 669]], src: "Music/110-golden-era-groove.m4a" },
+        { id: "110-locker-room-pep", title: "Locker Room Pep", bpm: 110, exactBpm: 108.06, beatOffsetSec: 0.581, countOneBeat: 40, startOffsetSec: 20.723, durationSec: 352.69, usableEndSec: 352.00, beatAnchors: [[0.581, 0], [2.847, 4], [3.939, 6], [8.402, 14], [11.227, 19], [13.435, 23], [18.512, 32], [24.04, 42], [29.074, 51], [30.726, 54], [32.421, 57], [40.751, 72], [41.889, 74], [42.975, 76], [49.689, 88], [51.881, 92], [53.023, 94], [55.234, 98], [57.49, 102], [59.129, 105], [60.817, 108], [61.897, 110], [69.162, 123], [70.257, 125], [71.947, 128], [72.482, 129], [76.398, 136], [78.036, 139], [78.616, 140], [85.292, 152], [100.259, 179], [105.287, 188], [109.175, 195], [111.92, 200], [113.051, 202], [121.917, 218], [122.491, 219], [124.679, 223], [127.478, 228], [131.347, 235], [131.923, 236], [139.103, 249], [143.028, 256], [144.105, 258], [147.417, 264], [151.87, 272], [156.276, 280], [158.507, 284], [160.694, 288], [165.146, 296], [168.989, 303], [175.08, 314], [175.659, 315], [181.215, 325], [182.359, 327], [184.002, 330], [189.027, 339], [193.453, 347], [196.266, 352], [200.702, 360], [201.834, 362], [204.588, 367], [207.946, 373], [209.038, 375], [209.624, 376], [211.856, 380], [214.605, 385], [222.987, 400], [223.522, 401], [227.438, 408], [229.075, 411], [229.656, 412], [231.886, 416], [233.529, 419], [236.332, 424], [251.298, 451], [260.215, 467], [262.96, 472], [267.424, 480], [275.719, 495], [276.294, 496], [278.494, 500], [286.29, 514], [290.143, 521], [294.068, 528], [295.693, 531], [297.924, 535], [300.669, 540], [302.911, 544], [313.945, 564], [316.186, 568], [322.242, 579], [327.25, 588], [328.882, 591], [336.091, 604], [341.601, 614], [344.399, 619], [346.03, 622], [349.91, 629], [351.614, 632]], src: "Music/110-locker-room-pep.m4a" },
+        { id: "110-taco-tuesday-bounce", title: "Taco Tuesday Bounce", bpm: 110, exactBpm: 113.62, beatOffsetSec: 1.045, countOneBeat: 36, startOffsetSec: 17.974, durationSec: 377.42, usableEndSec: 377.00, beatAnchors: [[1.045, 0], [7.373, 12], [22.215, 40], [26.412, 48], [26.966, 49], [27.999, 51], [28.546, 52], [37.502, 69], [39.114, 72], [39.616, 73], [43.334, 80], [44.366, 82], [44.92, 83], [45.949, 85], [49.667, 92], [55.979, 104], [57.057, 106], [60.204, 112], [61.283, 114], [62.316, 116], [63.397, 118], [72.876, 136], [75.012, 140], [75.517, 141], [76.591, 143], [80.266, 150], [82.937, 155], [85.02, 159], [89.792, 168], [90.301, 169], [92.97, 174], [93.472, 175], [95.618, 179], [100.331, 188], [123.06, 231], [133.597, 251], [136.261, 256], [136.767, 257], [146.818, 276], [152.596, 287], [153.675, 289], [154.18, 290], [160.544, 302], [188.012, 354], [191.204, 360], [192.764, 363], [197.533, 372], [201.209, 379], [206.49, 389], [208.101, 392], [208.604, 393], [214.937, 405], [218.657, 412], [224.967, 424], [226.046, 426], [229.191, 432], [230.27, 434], [231.304, 436], [232.381, 438], [234.994, 443], [238.185, 449], [243.467, 459], [243.972, 460], [245.052, 462], [255.593, 482], [261.953, 494], [262.984, 496], [264.604, 499], [267.207, 504], [268.283, 506], [269.318, 508], [278.314, 525], [288.328, 544], [292.048, 551], [302.586, 571], [315.804, 596], [323.17, 610], [344.318, 650], [345.398, 652], [346.43, 654], [351.736, 664], [361.227, 682], [364.42, 688], [366.51, 692], [372.343, 703], [372.849, 704], [377.08, 712]], src: "Music/110-taco-tuesday-bounce.m4a" },
         // 100 BPM — Classic Pocket
-        { id: "100-boom-bap-backpack", title: "Boom-Bap Backpack", bpm: 100, exactBpm: 92.50, beatOffsetSec: 0.670, src: "Music/100 - Boom-Bap Backpack.mp3" },
-        { id: "100-playground-pocket", title: "Playground Pocket", bpm: 100, exactBpm: 100.00, beatOffsetSec: 0.000, countOneBeat: 16, src: "Music/100 - Playground Pocket.mp3" },
-        { id: "100-sunday-sneakers", title: "Sunday Sneakers", bpm: 100, exactBpm: 100.49, beatOffsetSec: 1.310, countOneBeat: 36, beatAnchors: [[1.31, 0], [48.494, 79], [123.127, 204], [186.986, 311], [208.496, 347]], src: "Music/100 - Sunday Sneakers.mp3" },
-        { id: "100-west-coast-cruise", title: "West Coast Cruise", bpm: 100, exactBpm: 100.00, beatOffsetSec: 0.310, countOneBeat: 32, src: "Music/100 - West Coast Cruise.mp3" },
-        { id: "100-robot-factory-1", title: "Robot Factory (Mix 1)", bpm: 100, exactBpm: 102.02, beatOffsetSec: 0.010, beatAnchors: [[0.01, 0], [18.28, 31], [56.51, 96], [102.379, 174], [164.106, 279], [239.373, 407]], src: "Music/100-1-Robot Factory.mp3" },
-        { id: "100-robot-factory-2", title: "Robot Factory (Mix 2)", bpm: 100, exactBpm: 100.90, beatOffsetSec: 0.019, countOneBeat: 32, beatAnchors: [[0.019, 0], [16.081, 27], [140.914, 237], [152.827, 257], [158.165, 266], [177.186, 298], [205.746, 346], [216.467, 364]], src: "Music/100-2-Robot Factory.mp3" },
+        { id: "100-robot-factory-1", title: "Robot Factory (Mix 1)", bpm: 100, exactBpm: 102.04, beatOffsetSec: 0.022, durationSec: 455.99, usableEndSec: 455.00, beatAnchors: [[0.022, 0], [3.564, 6], [4.719, 8], [8.876, 15], [11.801, 20], [13.002, 22], [13.57, 23], [18.89, 32], [21.81, 37], [36.542, 62], [44.773, 76], [47.688, 81], [54.182, 92], [66.507, 113], [73.583, 125], [75.912, 129], [84.758, 144], [85.322, 145], [124.742, 212], [164.113, 279], [168.836, 287], [174.104, 296], [206.471, 351], [207.621, 353], [214.702, 365], [238.191, 405], [249.393, 424], [252.31, 429], [254.101, 432], [259.367, 441], [262.327, 446], [262.896, 447], [277.621, 472], [278.185, 473], [291.73, 496], [292.294, 497], [301.732, 513], [306.416, 521], [308.205, 524], [309.359, 526], [324.052, 551], [341.716, 581], [355.8, 605], [385.218, 655], [390.485, 664], [403.441, 686], [409.89, 697], [431.084, 733], [431.648, 734], [435.786, 741], [451.053, 767], [452.251, 769], [455.169, 774]], src: "Music/100-robot-factory-mix-1.m4a" },
+        { id: "100-robot-factory-2", title: "Robot Factory (Mix 2)", bpm: 100, exactBpm: 100.91, beatOffsetSec: 1.120, countOneBeat: 28, startOffsetSec: 15.381, durationSec: 414.15, usableEndSec: 413.50, beatAnchors: [[1.12, 0], [7.637, 11], [8.255, 12], [12.4, 19], [21.344, 34], [31.427, 51], [36.802, 60], [48.078, 79], [82.581, 137], [83.743, 139], [87.33, 145], [88.497, 147], [106.358, 177], [108.711, 181], [118.249, 197], [119.411, 199], [130.13, 217], [131.297, 219], [131.912, 220], [133.676, 223], [139.651, 233], [163.399, 273], [169.378, 283], [171.724, 287], [172.942, 289], [189.571, 317], [193.167, 323], [194.331, 325], [197.335, 330], [199.095, 333], [201.497, 337], [206.237, 345], [207.454, 347], [212.185, 355], [216.976, 363], [219.314, 367], [225.292, 377], [243.097, 407], [250.85, 420], [258.549, 433], [262.148, 439], [264.497, 443], [283.55, 475], [287.09, 481], [288.303, 483], [289.468, 485], [293.059, 491], [300.165, 503], [301.378, 505], [304.922, 511], [313.268, 525], [316.805, 531], [321.591, 539], [331.081, 555], [333.48, 559], [356.043, 597], [359.636, 603], [361.988, 607], [364.397, 611], [366.748, 615], [372.727, 625], [375.681, 630], [384.621, 645], [386.973, 649], [388.186, 651], [389.352, 653], [392.357, 658], [396.492, 665], [403.66, 677], [413.17, 693]], src: "Music/100-robot-factory-mix-2.m4a" },
+        { id: "100-boom-bap-backpack", title: "Boom-Bap Backpack", bpm: 100, exactBpm: 92.52, beatOffsetSec: 0.674, durationSec: 374.61, usableEndSec: 373.00, beatAnchors: [[0.674, 0], [56.461, 86], [58.401, 89], [60.238, 92], [61.529, 94], [64.795, 99], [69.962, 107], [82.953, 127], [120.558, 185], [123.177, 189], [134.827, 207], [149.119, 229], [155.58, 239], [166.618, 256], [168.67, 259], [170.626, 262], [196.551, 302], [199.169, 306], [219.928, 338], [228.995, 352], [231.478, 356], [232.769, 358], [282.733, 435], [303.467, 467], [320.358, 493], [326.821, 503], [341.119, 525], [344.341, 530], [350.198, 539], [351.475, 541], [373.528, 575]], src: "Music/100-boom-bap-backpack.m4a" },
+        { id: "100-sunday-sneakers", title: "Sunday Sneakers", bpm: 100, exactBpm: 100.50, beatOffsetSec: 0.882, countOneBeat: 32, startOffsetSec: 17.620, durationSec: 324.66, usableEndSec: 323.00, beatAnchors: [[0.882, 0], [21.207, 34], [21.786, 35], [23.012, 37], [25.966, 42], [40.299, 66], [41.516, 68], [42.093, 69], [48.06, 79], [52.86, 87], [57.609, 95], [63.013, 104], [64.778, 107], [86.291, 143], [88.654, 147], [91.069, 151], [102.988, 171], [105.993, 176], [138.826, 231], [140.598, 234], [154.93, 258], [156.148, 260], [159.109, 265], [169.875, 283], [172.24, 287], [177.645, 296], [181.797, 303], [185.997, 310], [190.155, 317], [200.922, 335], [203.285, 339], [205.7, 343], [217.62, 363], [233.163, 389], [305.964, 511], [310.787, 519], [323.936, 541]], src: "Music/100-sunday-sneakers.m4a" },
         // 95 BPM — Chill & Learn
-        { id: "95-liquid-motion", title: "Liquid Motion", bpm: 95, exactBpm: 95.10, beatOffsetSec: 0.476, countOneBeat: 36, beatAnchors: [[0.476, 0], [16.893, 26], [18.796, 29], [32.041, 50], [96.467, 152], [123.61, 195], [146.937, 232], [175.269, 277], [209.938, 332]], src: "Music/95 - 2- Liquid Motion.mp3" },
-        { id: "95-slow-mo-swagger", title: "Slow-Mo Swagger", bpm: 95, exactBpm: 94.41, beatOffsetSec: 0.144, countOneBeat: 32, beatAnchors: [[0.144, 0], [23.656, 37], [62.493, 98], [90.496, 142], [107.664, 169], [117.189, 184], [136.207, 214], [144.436, 227], [164.667, 259], [173.54, 273], [175.464, 276], [176.121, 277], [176.763, 278], [183.146, 288], [187.582, 295], [213.039, 335]], src: "Music/95-1-Slow-mo Swagger.mp3" },
-        { id: "95-lofi-study-break", title: "Lo-Fi Study Break", bpm: 95, exactBpm: 97.14, beatOffsetSec: 1.085, countOneBeat: 32, beatAnchors: [[1.085, 0], [15.942, 24], [84.594, 135], [124.767, 200], [159.951, 257], [190.123, 306], [201.83, 325]], src: "Music/95-2-Lo-Fi Study Break.mp3" },
-        { id: "95-cool-down-cypher-1", title: "Cool Down Cypher (Mix 1)", bpm: 95, exactBpm: 96.93, beatOffsetSec: 0.201, countOneBeat: 32, beatAnchors: [[0.201, 0], [33.063, 53], [54.775, 88], [88.84, 143], [130.927, 211], [157.529, 254], [187.208, 302], [218.093, 352]], src: "Music/95 -1-Cool Down Cypher.mp3" },
-        { id: "95-cool-down-cypher-2", title: "Cool Down Cypher (Mix 2)", bpm: 95, exactBpm: 95.23, beatOffsetSec: 2.762, beatAnchors: [[2.762, 0], [72.236, 110], [106.943, 165], [120.162, 186], [141.537, 220], [166.093, 259], [224.531, 352]], src: "Music/95-2-Cool Down Cypher.mp3" },
-        { id: "95-chalkboard-funk-1", title: "Chalkboard Funk (Mix 1)", bpm: 95, exactBpm: 94.715, beatOffsetSec: 0.033, src: "Music/95-1-Chalkboard Funk.mp3" },
-        { id: "95-chalkboard-funk-2", title: "Chalkboard Funk (Mix 2)", bpm: 95, exactBpm: 94.98, beatOffsetSec: 0.033, beatAnchors: [[0.033, 0], [12.658, 20], [134.554, 213], [236.89, 375], [337.985, 535]], src: "Music/95 -2-Chalkboard Funk.mp3" }
+        { id: "95-chalkboard-funk-1", title: "Chalkboard Funk (Mix 1)", bpm: 95, exactBpm: 94.70, beatOffsetSec: 0.059, durationSec: 346.16, usableEndSec: 345.50, beatAnchors: [[0.059, 0], [0.667, 1], [13.981, 22], [19.657, 31], [20.315, 32], [39.936, 63], [41.859, 66], [58.306, 92], [60.865, 96], [205.914, 325], [225.578, 356], [231.895, 366], [233.198, 368], [297.159, 469], [345.954, 546]], src: "Music/95-chalkboard-funk-mix-1.m4a" },
+        { id: "95-cool-down-cypher", title: "Cool Down Cypher", bpm: 95, exactBpm: 96.95, beatOffsetSec: 0.081, countOneBeat: 32, startOffsetSec: 17.366, durationSec: 408.62, usableEndSec: 407.00, beatAnchors: [[0.081, 0], [7.546, 12], [21.049, 34], [21.698, 35], [24.787, 40], [25.427, 41], [31.604, 51], [34.725, 56], [37.179, 60], [45.893, 74], [46.493, 75], [64.488, 104], [69.42, 112], [81.839, 132], [91.725, 148], [92.369, 149], [96.048, 155], [114.027, 184], [120.81, 195], [130.734, 211], [131.323, 212], [133.795, 216], [135.673, 219], [141.224, 228], [148.672, 240], [180.808, 292], [185.777, 300], [209.251, 338], [209.839, 339], [212.915, 344], [213.557, 345], [219.732, 355], [234.021, 378], [234.621, 379], [262.53, 424], [264.986, 428], [269.967, 436], [279.853, 452], [281.728, 455], [284.177, 459], [302.155, 488], [308.941, 499], [318.863, 515], [323.164, 522], [323.801, 523], [329.352, 532], [331.854, 536], [347.315, 561], [380.082, 614], [381.292, 616], [383.794, 620], [385.625, 623], [398.605, 644], [408.543, 660]], src: "Music/95-cool-down-cypher.m4a" },
+        { id: "95-liquid-motion", title: "Liquid Motion", bpm: 95, exactBpm: 95.13, beatOffsetSec: 0.342, countOneBeat: 36, startOffsetSec: 20.566, durationSec: 353.50, usableEndSec: 352.50, beatAnchors: [[0.342, 0], [14.239, 22], [16.161, 25], [24.341, 38], [25.623, 40], [26.234, 41], [46.445, 73], [47.096, 74], [63.484, 100], [67.942, 107], [68.546, 108], [72.352, 114], [74.223, 117], [78.042, 123], [78.648, 124], [86.25, 136], [86.862, 137], [95.706, 151], [96.357, 152], [96.968, 153], [105.802, 167], [136.114, 215], [151.215, 239], [158.174, 250], [163.817, 259], [164.473, 260], [167.597, 265], [188.458, 298], [204.847, 324], [206.133, 326], [213.715, 338], [215.586, 341], [219.405, 347], [220.012, 348], [227.613, 360], [228.225, 361], [237.07, 375], [237.72, 376], [240.856, 381], [245.928, 389], [247.165, 391], [247.821, 392], [250.347, 396], [253.482, 401], [258.378, 409], [262.809, 416], [263.419, 417], [265.973, 421], [267.842, 424], [276.695, 438], [277.305, 439], [286.784, 454], [289.916, 459], [290.57, 460], [299.369, 474], [300.652, 476], [304.407, 482], [306.327, 485], [312.588, 495], [315.762, 500], [316.993, 502], [325.829, 516], [330.832, 524], [331.488, 525], [332.092, 526], [332.748, 527], [335.859, 532], [340.323, 539], [347.899, 551], [350.459, 555], [352.967, 559]], src: "Music/95-liquid-motion.m4a" },
+        { id: "95-slow-mo-swagger", title: "Slow-Mo Swagger", bpm: 95, exactBpm: 94.46, beatOffsetSec: 0.499, countOneBeat: 32, startOffsetSec: 18.259, durationSec: 337.20, usableEndSec: 334.00, beatAnchors: [[0.499, 0], [8.086, 12], [12.556, 19], [20.16, 31], [21.457, 33], [22.705, 35], [33.524, 52], [36.732, 57], [37.345, 58], [38.644, 60], [39.893, 62], [40.549, 63], [46.254, 72], [51.368, 80], [81.903, 128], [82.561, 129], [85.724, 134], [87.017, 136], [91.441, 143], [96.559, 151], [122.596, 192], [123.844, 194], [125.134, 196], [142.218, 223], [147.342, 231], [148.592, 233], [149.885, 235], [159.417, 250], [160.711, 252], [161.323, 253], [162.622, 255], [171.51, 269], [172.808, 271], [174.057, 273], [180.443, 283], [185.51, 291], [190.63, 299], [199.522, 313], [200.818, 315], [202.067, 317], [214.815, 337], [228.78, 359], [234.522, 368], [238.308, 374], [246.573, 387], [249.087, 391], [259.251, 407], [263.032, 413], [264.951, 416], [265.563, 417], [268.12, 421], [269.363, 423], [271.278, 426], [286.428, 450], [290.104, 456], [295.184, 464], [295.793, 465], [307.826, 484], [316.024, 497], [317.312, 499], [326.775, 514], [332.556, 523], [336.353, 529]], src: "Music/95-slow-mo-swagger.m4a" }
       ];
 
       function getSongBeatsElapsed(song, timeSec) {
@@ -4562,6 +4551,40 @@
         return getSongTimeForBeat(song, getSongCountOneBeat(song));
       }
 
+      function getSongStartOffsetSec(song) {
+        if (!song || !Number.isFinite(song.startOffsetSec) || song.startOffsetSec <= 0) return 0;
+        const c1Sec = getSongFirstCountOneSec(song);
+        return Math.min(song.startOffsetSec, c1Sec);
+      }
+
+      function getSongUsableDurationSec(song, targetBpm = song ? song.bpm : DEFAULT_BPM) {
+        if (!song || !Number.isFinite(song.durationSec)) return 0;
+        const endSec = Number.isFinite(song.usableEndSec) && song.usableEndSec > 0
+          ? Math.min(song.durationSec, song.usableEndSec)
+          : song.durationSec;
+        const activeStartSec = Math.max(getSongStartOffsetSec(song), getSongFirstCountOneSec(song));
+        const remainingAudioSec = Math.max(0, endSec - activeStartSec);
+        const rate = Number.isFinite(targetBpm) && targetBpm > 0 && Number.isFinite(song.exactBpm) && song.exactBpm > 0
+          ? Math.max(0.5, Math.min(2.0, targetBpm / song.exactBpm))
+          : 1;
+        return remainingAudioSec / rate;
+      }
+
+      function isSongEligibleForSession(song, targetBpm = song ? song.bpm : DEFAULT_BPM) {
+        return Boolean(
+          song &&
+          Number.isFinite(song.durationSec) &&
+          song.durationSec >= MIN_SESSION_DURATION_SEC &&
+          getSongUsableDurationSec(song, targetBpm) >= MIN_SESSION_DURATION_SEC
+        );
+      }
+
+      function getEligibleSongs(tierBpm = null) {
+        return SONGS.filter((s) =>
+          (tierBpm === null || s.bpm === tierBpm) && isSongEligibleForSession(s, s.bpm)
+        );
+      }
+
       function safeStorageGet(key) {
         try {
           return localStorage.getItem(key);
@@ -4624,7 +4647,7 @@
       }
 
       const songAudio = new Audio();
-      songAudio.preload = "auto";
+      songAudio.preload = "metadata";
       songAudio.volume = musicVolume;
       function applyPreservesPitch(el) {
         if ("preservesPitch" in el) el.preservesPitch = true;
@@ -4639,6 +4662,11 @@
       let songRecoveryTimer = null;
       let duckTimerId = null;
       let fadeOutTimerId = null;
+      let lastPlayedSessionSongId = null;
+      let sessionSongStarted = false;
+      let failedSongIds = new Set();
+      let pendingStartOffsetSec = null;
+      let sessionRecoveryMessage = "";
 
       // Audio-clock tracking state (H4 Songs, Beat Only Web Audio, Own Music performance.now)
       let lastRenderedBeatIndex = -1;
@@ -4669,25 +4697,59 @@
       }
 
       function getSongsForTier(tierBpm) {
-        return SONGS.filter((s) => s.bpm === tierBpm);
+        return getEligibleSongs(tierBpm);
       }
 
       function getDefaultSongId() {
-        if (SONGS.some((s) => s.id === DEFAULT_SONG_ID)) return DEFAULT_SONG_ID;
+        const defaultSong = SONGS.find((s) => s.id === DEFAULT_SONG_ID);
+        if (defaultSong && isSongEligibleForSession(defaultSong, defaultSong.bpm)) {
+          return defaultSong.id;
+        }
         const defaultTierSongs = getSongsForTier(DEFAULT_BPM);
-        return defaultTierSongs[0] ? defaultTierSongs[0].id : SONGS[0].id;
+        if (defaultTierSongs[0]) return defaultTierSongs[0].id;
+        const anyEligible = getEligibleSongs();
+        return anyEligible[0] ? anyEligible[0].id : SONGS[0].id;
+      }
+
+      function pickEligibleSongForSession(tierBpm = DEFAULT_BPM, excludeId = null, excludeSet = null) {
+        const isExcluded = (s) =>
+          (excludeId && s.id === excludeId) || (excludeSet && excludeSet.has(s.id));
+        const tierPool = getSongsForTier(tierBpm);
+        const filteredTier = tierPool.filter((s) => !isExcluded(s));
+        if (filteredTier.length > 0) {
+          return filteredTier[Math.floor(Math.random() * filteredTier.length)];
+        }
+        const allPool = getEligibleSongs();
+        const filteredAll = allPool.filter((s) => !isExcluded(s));
+        if (filteredAll.length > 0) {
+          return filteredAll[Math.floor(Math.random() * filteredAll.length)];
+        }
+        return tierPool[0] || allPool[0] || SONGS[0];
       }
 
       let currentSongId = getDefaultSongId();
 
-      function resetSessionAudioDefaults() {
+      function resetSessionAudioDefaults(rotateFromPrevious = false) {
         audioMode = DEFAULT_AUDIO_MODE;
         currentBpm = DEFAULT_BPM;
-        currentSongId = getDefaultSongId();
+        sessionSongStarted = false;
+        failedSongIds = new Set();
+        pendingStartOffsetSec = null;
+        sessionRecoveryMessage = "";
+        if (rotateFromPrevious && lastPlayedSessionSongId) {
+          const picked = pickEligibleSongForSession(DEFAULT_BPM, lastPlayedSessionSongId);
+          currentSongId = picked ? picked.id : getDefaultSongId();
+        } else {
+          currentSongId = getDefaultSongId();
+        }
       }
 
       function getCurrentSong() {
-        return SONGS.find((s) => s.id === currentSongId) || SONGS[0];
+        const found = SONGS.find((s) => s.id === currentSongId);
+        if (found && isSongEligibleForSession(found, found.bpm)) return found;
+        const fallback = getEligibleSongs()[0] || SONGS[0];
+        if (fallback) currentSongId = fallback.id;
+        return fallback;
       }
 
       // Normalize initial BPM in H4 Songs mode to the selected song's tier BPM
@@ -5789,7 +5851,7 @@
         } else if (audioMode === "songs") {
           populateSongDropdown(tierBpm);
           if (isOfflineMode() || songFallbackActive) {
-            musicStatusNote.textContent = "⚡ Offline fallback: Built-In Beat";
+            musicStatusNote.textContent = sessionRecoveryMessage || "⚡ Offline fallback: Built-In Beat";
           } else {
             musicStatusNote.textContent = `Choose a song and dance along! (${getSongsForTier(tierBpm).length} tracks)`;
           }
@@ -5800,12 +5862,35 @@
         }
       }
 
-      function recoverWithBuiltInBeat(expectedSeq) {
+      function recoverWithBuiltInBeat(expectedSeq, customMessage = "") {
         if (!isPlaying || !isSongPlaybackEnabled() || expectedSeq !== songLoadSeq) return;
+        clearTimeout(songRecoveryTimer);
+        songRecoveryTimer = null;
         songFallbackActive = true;
+        sessionRecoveryMessage = customMessage || "";
         songAudio.pause();
         syncMusicUI();
         startSynthBeatClock(true, false);
+      }
+
+      function tryFallbackEligibleSongBeforeStart(expectedSeq) {
+        if (!isPlaying || !isSongPlaybackEnabled() || expectedSeq !== songLoadSeq) return false;
+        if (sessionSongStarted) return false;
+        const failedSong = getCurrentSong();
+        if (failedSong) failedSongIds.add(failedSong.id);
+        const candidates = getSongsForTier(failedSong ? failedSong.bpm : DEFAULT_BPM)
+          .filter((s) => !failedSongIds.has(s.id));
+        const fallbackPool = candidates.length > 0
+          ? candidates
+          : getEligibleSongs().filter((s) => !failedSongIds.has(s.id));
+        if (!fallbackPool.length) return false;
+        const nextTrack = fallbackPool[0];
+        currentSongId = nextTrack.id;
+        currentBpm = nextTrack.bpm;
+        pendingStartOffsetSec = null;
+        syncBpmUI();
+        loadAndPlayCurrentSong(true);
+        return true;
       }
 
       function armSongRecovery() {
@@ -5814,8 +5899,24 @@
         musicStatusNote.textContent = "Waiting for your song… Beat Only is available now.";
         songRecoveryTimer = setTimeout(() => {
           songRecoveryTimer = null;
-          recoverWithBuiltInBeat(seq);
+          recoverWithBuiltInBeat(
+            seq,
+            sessionSongStarted
+              ? "Song interrupted — continuing smoothly with Built-In Beat."
+              : ""
+          );
         }, 4000);
+      }
+
+      function applyPendingStartOffset() {
+        if (pendingStartOffsetSec === null) return;
+        const targetOffset = pendingStartOffsetSec;
+        try {
+          if (!Number.isFinite(songAudio.duration) || targetOffset < songAudio.duration) {
+            songAudio.currentTime = targetOffset;
+          }
+          pendingStartOffsetSec = null;
+        } catch (_) { }
       }
 
       function loadAndPlayCurrentSong(restartFromZero = false) {
@@ -5823,23 +5924,28 @@
         const seq = ++songLoadSeq;
         const song = getCurrentSong();
         const encodedUrl = new URL(encodeURI(song.src), window.location.href).href;
+        const startOffsetSec = getSongStartOffsetSec(song);
         if (fadeOutTimerId) {
           clearInterval(fadeOutTimerId);
           fadeOutTimerId = null;
         }
+        sessionRecoveryMessage = "";
         songAudio.volume = musicVolume;
         const isTrackChange = songAudio.src !== encodedUrl;
         if (isTrackChange || restartFromZero) {
           stopBeatClocks();
           resetBeatTrackingState();
           updateTimersUI();
+          pendingStartOffsetSec = startOffsetSec;
         }
         if (isTrackChange) {
           songAudio.pause();
           songAudio.src = encodedUrl;
-          songAudio.currentTime = 0;
+          try { songAudio.currentTime = startOffsetSec; } catch (_) { }
+          if ((songAudio.readyState || 0) >= 1) pendingStartOffsetSec = null;
         } else if (restartFromZero) {
-          songAudio.currentTime = 0;
+          try { songAudio.currentTime = startOffsetSec; } catch (_) { }
+          if ((songAudio.readyState || 0) >= 1) pendingStartOffsetSec = null;
         }
         updateSongPlaybackRate();
         if (isPlaying) {
@@ -5849,24 +5955,39 @@
             clearTimeout(songRecoveryTimer);
             songRecoveryTimer = null;
             songFallbackActive = false;
+            sessionSongStarted = true;
+            lastPlayedSessionSongId = song.id;
+            if (pendingStartOffsetSec !== null && (songAudio.readyState || 0) >= 1) {
+              applyPendingStartOffset();
+            }
             updateSongPlaybackRate();
             syncMusicUI();
             if (getSongPhraseBeatsElapsed(song, getEffectiveSongTimeSec(songAudio)) < 0) {
               setIntroReadyState(true);
             }
             startSongClockRaf(seq, song.id);
-          }).catch(() => {
-            recoverWithBuiltInBeat(seq);
+          }).catch((err) => {
+            const isAutoplayBlocked = err && err.name === "NotAllowedError";
+            if (!isAutoplayBlocked && tryFallbackEligibleSongBeforeStart(seq)) {
+              return;
+            }
+            recoverWithBuiltInBeat(
+              seq,
+              sessionSongStarted
+                ? "Song interrupted — continuing smoothly with Built-In Beat."
+                : ""
+            );
           });
         }
       }
 
       function switchToSong(songId, normalizeToTier = true) {
         const target = SONGS.find((s) => s.id === songId);
-        if (!target) return;
+        if (!target || !isSongEligibleForSession(target, target.bpm)) return;
         currentSongId = target.id;
         safeStorageSet("h4_dpa_song_id", currentSongId);
         songFallbackActive = false;
+        sessionRecoveryMessage = "";
         if (normalizeToTier) {
           currentBpm = target.bpm;
           safeStorageSet("h4_dpa_bpm", String(currentBpm));
@@ -5890,6 +6011,7 @@
       }
 
       songAudio.addEventListener("loadedmetadata", () => {
+        applyPendingStartOffset();
         updateSongPlaybackRate();
       });
 
@@ -5914,9 +6036,15 @@
         }
       });
 
+      // Continuous 5-minute playback contract: NEVER automatically switch songs or restart the track mid-session.
+      // All eligible catalogue tracks supply >= 300s of usable danceable audio. If a track ever ends early
+      // (for example, if BPM was manually increased well above the track's tier), continue smoothly with Built-In Beat.
       songAudio.addEventListener("ended", () => {
         if (isPlaying && isSongPlaybackEnabled() && totalSecondsLeft > 0) {
-          playNextSong();
+          recoverWithBuiltInBeat(
+            songLoadSeq,
+            "Song finished early — continuing smoothly with Built-In Beat."
+          );
         }
       });
 
@@ -5925,9 +6053,21 @@
         if (!isPlaying || !isSongPlaybackEnabled()) return;
         clearTimeout(songRecoveryTimer);
         songRecoveryTimer = null;
+        sessionSongStarted = true;
+        const song = getCurrentSong();
+        if (song) lastPlayedSessionSongId = song.id;
         syncMusicUI();
       });
-      songAudio.addEventListener("error", () => recoverWithBuiltInBeat(songLoadSeq));
+      songAudio.addEventListener("error", () => {
+        const seq = songLoadSeq;
+        if (tryFallbackEligibleSongBeforeStart(seq)) return;
+        recoverWithBuiltInBeat(
+          seq,
+          sessionSongStarted
+            ? "Song interrupted — continuing smoothly with Built-In Beat."
+            : ""
+        );
+      });
 
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && isPlaying && !isSongPlaybackEnabled() && audioMode !== "own") {
@@ -6163,7 +6303,11 @@
         }
 
         // 1-second session countdown only (move switching is strictly beat-locked above)
+        // Do not allow a pre-Count-1 musical introduction to consume active 5:00 dancing time.
         secondTimerId = setInterval(() => {
+          if (isSongPlaybackEnabled() && isWaitingForIntro) {
+            return;
+          }
           if (totalSecondsLeft <= 1) {
             totalSecondsLeft = 0;
             updateTimersUI();
@@ -6184,7 +6328,7 @@
         mode = selectedMode;
         visualOnlyFallback = false;
         songFallbackActive = false;
-        resetSessionAudioDefaults();
+        resetSessionAudioDefaults(selectedMode === "random");
         resetBeatTrackingState();
         resetDancePartyState();
         synthPausedBeatPos = 0;
@@ -6652,6 +6796,10 @@
             getSongTimeForBeat,
             getSongCountOneBeat,
             getSongFirstCountOneSec,
+            getSongStartOffsetSec,
+            getSongUsableDurationSec,
+            isSongEligibleForSession,
+            getEligibleSongs,
             getCurrentSong,
             getAudioElement: () => songAudio,
             shouldScheduleDanceParty,
@@ -6665,6 +6813,8 @@
               audioMode,
               currentBpm,
               currentSongId,
+              sessionSongStarted,
+              songFallbackActive,
               currentGrooveId: currentIntervalType === DANCE_PARTY_ID
                 ? DANCE_PARTY_ID
                 : (GROOVES[currentGrooveIdx]?.id || null),

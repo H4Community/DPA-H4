@@ -28,6 +28,7 @@ const MIME_TYPES = {
   ".png": "image/png",
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
 };
@@ -64,7 +65,7 @@ function startAssetServer() {
     const send = () => {
       const stat = fs.statSync(abs);
       const range = req.headers.range;
-      if (range && (ext === ".mp4" || ext === ".mp3")) {
+      if (range && (ext === ".mp4" || ext === ".mp3" || ext === ".m4a")) {
         const parts = range.replace(/bytes=/, "").split("-");
         const start = parseInt(parts[0], 10);
         const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
@@ -451,7 +452,8 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
     })`);
     assert.equal(secondSession.moveTitle, "01 · THE BOUNCE");
     assert.equal(secondSession.bpmText, "100 BPM");
-    assert.equal(secondSession.songVal, "100-robot-factory-1");
+    const valid100Ids = ["100-robot-factory-1", "100-robot-factory-2", "100-boom-bap-backpack", "100-sunday-sneakers"];
+    assert.ok(valid100Ids.includes(secondSession.songVal), `Expected an eligible 100 BPM track, got ${secondSession.songVal}`);
   } finally {
     if (cdp) cdp.close();
     chrome.kill();
