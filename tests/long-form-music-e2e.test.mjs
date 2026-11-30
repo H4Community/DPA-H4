@@ -73,10 +73,11 @@ function startServer() {
   });
 }
 
-async function waitForPageWs(port, baseUrl, timeoutMs = 15000) {
+async function waitForPageWs(profile, baseUrl, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
+      const [port] = fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n");
       const resp = await fetch(`http://127.0.0.1:${port}/json/list`);
       if (resp.ok) {
         const list = await resp.json();
@@ -127,25 +128,25 @@ for (const browser of BROWSERS) {
     }
 
     const srv = await startServer();
-    const debugPort = 9500 + Math.floor(Math.random() * 400);
     const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), `h4-m4a-e2e-${browser.name.toLowerCase()}-`));
     const proc = spawn(browser.path, [
       "--headless=new",
       "--disable-gpu",
       "--no-first-run",
+      "--no-sandbox",
       "--no-default-browser-check",
       "--autoplay-policy=no-user-gesture-required",
-      `--remote-debugging-port=${debugPort}`,
+      "--remote-debugging-port=0",
       `--user-data-dir=${userDataDir}`,
       srv.baseUrl,
     ], { stdio: "ignore" });
 
     let cdp = null;
     try {
-      const wsUrl = await waitForPageWs(debugPort, srv.baseUrl);
+      const wsUrl = await waitForPageWs(userDataDir, srv.baseUrl);
       cdp = createCdp(wsUrl);
       await cdp.ready;
-      await new Promise((r) => setTimeout(r, 500));
+
 
       const evalJs = async (expression) => {
         const res = await cdp.send("Runtime.evaluate", {
@@ -158,6 +159,18 @@ for (const browser of BROWSERS) {
         }
         return res.result?.value;
       };
+
+      let initialized = false;
+      const initDeadline = Date.now() + 10000;
+      while (!initialized && Date.now() < initDeadline) {
+        try {
+          initialized = await evalJs("Boolean(window.__h4DpaSync)");
+        } catch (error) {
+          if (!/Execution context was destroyed|Cannot find context/.test(error.message)) throw error;
+        }
+        if (!initialized) await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.equal(initialized, true, "App did not initialize in the browser");
 
       // 1. Homepage load must NOT fetch any .m4a audio files
       assert.equal(srv.requestedAudio.length, 0, `Homepage loaded audio eagerly: ${srv.requestedAudio.join(", ")}`);
@@ -175,6 +188,17 @@ for (const browser of BROWSERS) {
             a.addEventListener("loadedmetadata", () => { clearTimeout(t); resolve(); }, { once: true });
             a.addEventListener("error", () => { clearTimeout(t); reject(new Error("Error loading " + s.id + ": " + a.error?.code)); }, { once: true });
           });
+          await a.play();
+          await new Promise((resolve, reject) => {
+            const deadline = performance.now() + 3000;
+            function check() {
+              if (a.currentTime > 0.05) resolve();
+              else if (performance.now() >= deadline) reject(new Error("No playback progress on " + s.id));
+              else setTimeout(check, 30);
+            }
+            check();
+          });
+          a.pause();
           results.push({
             id: s.id,
             elDuration: a.duration,
@@ -182,6 +206,8 @@ for (const browser of BROWSERS) {
             usableWallSec: sync.getSongUsableDurationSec(s, s.bpm),
             eligible: sync.isSongEligibleForSession(s, s.bpm),
           });
+          a.removeAttribute("src");
+          a.load();
         }
         return results;
       })()`);
@@ -201,7 +227,13 @@ for (const browser of BROWSERS) {
         document.querySelector('[data-audio-mode="songs"]').click();
         await new Promise((r) => setTimeout(r, 150));
         document.querySelector('[data-bpm-tier="115"]').click();
-        await new Promise((r) => setTimeout(r, 350));
+        const deadline = performance.now() + 5000;
+        while (performance.now() < deadline) {
+          const sync = window.__h4DpaSync;
+          const media = sync.getAudioElement();
+          if (!media.paused && !media.seeking && media.currentTime >= 17.053) break;
+          await new Promise(r => setTimeout(r, 30));
+        }
 
         const sync = window.__h4DpaSync;
         const audio = sync.getAudioElement();

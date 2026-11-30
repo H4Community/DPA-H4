@@ -94,6 +94,7 @@ function createHarness(initialStorage = {}) {
       for (const fn of (this._listeners.get(ev) || [])) fn({ type: ev });
     }
     pause() { this.paused = true; }
+    get currentSrc() { return this.src; }
     play() {
       this.paused = false;
       this.emit("play");
@@ -270,6 +271,7 @@ function createHarness(initialStorage = {}) {
       for (const [, fn] of entries) fn(perfNowMs);
     },
     stepSecondTimer() {
+      perfNowMs += 1000;
       for (const [, { fn, ms }] of Array.from(intervals.entries())) {
         if (ms === 1000) fn();
       }

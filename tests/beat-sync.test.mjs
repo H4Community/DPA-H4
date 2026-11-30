@@ -183,6 +183,7 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
     pause() {
       this.paused = true;
     }
+    get currentSrc() { return this.src; }
     play() {
       this.paused = false;
       if (deferAudioPlay) {
@@ -389,6 +390,7 @@ function createAppHarness(initialStorage = {}, { webAudio = true } = {}) {
       }
     },
     stepSecondTimers() {
+      perfNowMs += 1000;
       for (const { fn, ms } of Array.from(intervals.values())) {
         if (ms === 1000) fn();
       }
@@ -1368,8 +1370,8 @@ test("Continuous 5-minute playback locks one song, protects 5:00 timer during in
   assert.equal(h.getSyncState().songFallbackActive, true, "Must recover smoothly to Built-In Beat if song ends early");
 });
 
-test("Pre-start audio failure selects another verified eligible track; mid-session error recovers cleanly without swapping songs", async () => {
-  // 1) Pre-start failure: audio error fires before sessionSongStarted -> switches to another eligible track in tier
+test("Both startup and mid-session audio failures recover without swapping or restarting a song", async () => {
+  // 1) Failure before the chosen song can start must keep the selected track.
   const hPre = createAppHarness();
   hPre.el("startRandomDpaBtn").click();
   await hPre.flushMicrotasks();
@@ -1380,9 +1382,12 @@ test("Pre-start audio failure selects another verified eligible track; mid-sessi
 
   // Trigger media error before playback starts
   hPre.audio.emit("error");
-  assert.notEqual(hPre.getSyncState().currentSongId, "100-robot-factory-1", "Pre-start failure must select another eligible track");
-  const fallbackSong = hPre.SONGS.find((s) => s.id === hPre.getSyncState().currentSongId);
-  assert.ok(fallbackSong && hPre.syncApi.isSongEligibleForSession(fallbackSong, fallbackSong.bpm));
+  assert.equal(hPre.getSyncState().currentSongId, "100-robot-factory-1");
+  assert.equal(hPre.getSyncState().songFallbackActive, true);
+  assert.equal(hPre.audio.paused, true);
+  hPre.pendingPlayResolvers[0].resolve();
+  await hPre.flushMicrotasks();
+  assert.equal(hPre.getSyncState().songFallbackActive, true);
 
   // 2) Mid-session failure: after playback has started, error must NOT silently swap to a different song
   const hMid = createAppHarness();
@@ -1395,4 +1400,87 @@ test("Pre-start audio failure selects another verified eligible track; mid-sessi
   assert.equal(hMid.audio.src, activeSrc);
   assert.equal(hMid.getSyncState().songFallbackActive, true);
   assert.ok(hMid.el("musicStatusNote").textContent.includes("Built-In Beat"));
+});
+
+test("borderline eligibility reserves two seconds after danceable Count 1 and excludes the silent tail", () => {
+  const h = createAppHarness();
+  const song = {
+    bpm: 100, exactBpm: 100, durationSec: 312, usableEndSec: 303,
+    beatOffsetSec: 1, startOffsetSec: 0.5
+  };
+  assert.equal(h.syncApi.getSongUsableDurationSec(song, 100), 302);
+  assert.equal(h.syncApi.isSongEligibleForSession(song, 100), true);
+  assert.equal(h.syncApi.isSongEligibleForSession({ ...song, usableEndSec: 302.999 }, 100), false);
+  assert.equal(h.syncApi.isSongEligibleForSession({ ...song, durationSec: 302.999 }, 100), false);
+  assert.equal(h.syncApi.isSongEligibleForSession(song, 105), false);
+});
+
+test("manual and tapped BPM respect the selected song, actual duration and remaining audio", async () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  await selectSongInSession(h, "100-sunday-sneakers");
+  const song = h.SONGS.find((track) => track.id === "100-sunday-sneakers");
+  const c1 = h.getSongFirstCountOneSec(song);
+  assert.equal(h.syncApi.getSafeSongBpm(), 100);
+  assert.equal(h.el("bpmUpBtn").disabled, true);
+  h.el("bpmUpBtn").click();
+  for (let i = 0; i < 5; i++) {
+    h.advancePerfNow(250);
+    h.el("tapBpmBtn").click();
+  }
+  assert.equal(h.getSyncState().currentBpm, 100);
+  assert.equal(h.audio.playbackRate, 100 / song.exactBpm);
+
+  h.audio.duration = 320;
+  h.audio.emit("loadedmetadata");
+  assert.equal(h.getSyncState().currentBpm, 99, "The real media duration must be the upper bound");
+  h.audio.duration = song.durationSec;
+  for (let i = 0; i < 10; i++) h.el("bpmDownBtn").click();
+  assert.equal(h.getSyncState().currentBpm, 75);
+  h.audio.currentTime = c1 + 0.01;
+  h.stepRaf();
+  h.advancePerfNow(120000);
+  h.audio.currentTime += 120 * h.audio.playbackRate;
+  h.stepRaf();
+  const cap = h.syncApi.getSafeSongBpm();
+  assert.ok(cap > 100 && cap < 145);
+  const src = h.audio.src;
+  const time = h.audio.currentTime;
+  for (let i = 0; i < 30; i++) h.el("bpmUpBtn").click();
+  assert.equal(h.getSyncState().currentBpm, cap);
+  assert.equal(h.audio.src, src);
+  assert.equal(h.audio.currentTime, time, "A tempo change must never restart the playing file");
+  assert.equal(h.getSyncState().songFallbackActive, false);
+  assert.ok((song.usableEndSec - time) / h.audio.playbackRate >= 182);
+});
+
+test("the H4 countdown waits for media and raw Count 1 despite visual offset, and preserves fractional pause time", async () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  h.setDeferAudioPlay(true);
+  selectAudioMode(h, "songs");
+  const song = h.SONGS.find((track) => track.id === h.getSyncState().currentSongId);
+  for (let i = 0; i < 3; i++) h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "05:00");
+  h.pendingPlayResolvers[0].resolve();
+  await h.flushMicrotasks();
+  h.setDeferAudioPlay(false);
+  h.syncApi.setVisualOffsetMs(150);
+  h.audio.currentTime = h.getSongFirstCountOneSec(song) / 2;
+  h.stepRaf();
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "05:00");
+
+  h.audio.currentTime = h.getSongFirstCountOneSec(song) + 0.05;
+  h.stepRaf();
+  h.advancePerfNow(700);
+  h.el("playPauseBtn").click();
+  h.advancePerfNow(11000);
+  h.el("playPauseBtn").click();
+  await h.flushMicrotasks();
+  h.stepRaf();
+  h.advancePerfNow(340);
+  assert.equal(h.getSyncState().isPlaying, true);
+  h.stepSecondTimers();
+  assert.equal(h.el("totalTimerDisplay").textContent, "04:58");
 });

@@ -4469,6 +4469,7 @@
       // countOneBeat marks the first clear danceable Count 1; startOffsetSec starts long-intro tracks 1 bar (4 beats)
       // before Count 1 so students get a crisp "Get Ready!" lead-in without waiting through extended intros.
       const MIN_SESSION_DURATION_SEC = 300;
+      const SONG_END_MARGIN_SEC = 2;
       const SONGS = [
         // 115 BPM — High-Energy Hype
         { id: "115-block-party-brass", title: "Block Party Brass", bpm: 115, exactBpm: 115.81, beatOffsetSec: 0.389, countOneBeat: 36, startOffsetSec: 17.053, durationSec: 328.89, usableEndSec: 328.00, beatAnchors: [[0.389, 0], [1.935, 3], [4.046, 7], [11.344, 21], [20.167, 38], [28.508, 54], [29.008, 55], [33.187, 63], [65.889, 126], [66.95, 128], [80.921, 155], [83.029, 159], [87.144, 167], [91.318, 175], [93.367, 179], [97.535, 187], [100.625, 193], [101.164, 194], [103.21, 198], [106.859, 205], [124.933, 240], [125.474, 241], [128.036, 246], [133.229, 256], [153.356, 295], [155.457, 299], [157.489, 303], [159.591, 307], [162.145, 312], [162.691, 313], [169.895, 327], [185.515, 357], [186.532, 359], [209.408, 403], [216.137, 416], [216.676, 417], [221.838, 427], [244.669, 471], [248.79, 479], [252.958, 487], [260.184, 501], [264.341, 509], [270.004, 520], [271.064, 522], [274.141, 528], [275.203, 530], [277.763, 535], [279.853, 539], [303.087, 584], [304.667, 587], [306.701, 591], [307.765, 593], [311.355, 600], [311.898, 601], [314.457, 606], [328.406, 633]], src: "Music/115-block-party-brass.m4a" },
@@ -4557,26 +4558,22 @@
         return Math.min(song.startOffsetSec, c1Sec);
       }
 
+      function getSongUsableEndSec(song, mediaDuration = Infinity) {
+        return Math.min(song.durationSec, song.usableEndSec ?? song.durationSec, mediaDuration);
+      }
+
+      function getSongPlaybackStartSec(song, playhead = 0) {
+        return Math.max(getSongStartOffsetSec(song), getSongFirstCountOneSec(song), playhead);
+      }
+
       function getSongUsableDurationSec(song, targetBpm = song ? song.bpm : DEFAULT_BPM) {
         if (!song || !Number.isFinite(song.durationSec)) return 0;
-        const endSec = Number.isFinite(song.usableEndSec) && song.usableEndSec > 0
-          ? Math.min(song.durationSec, song.usableEndSec)
-          : song.durationSec;
-        const activeStartSec = Math.max(getSongStartOffsetSec(song), getSongFirstCountOneSec(song));
-        const remainingAudioSec = Math.max(0, endSec - activeStartSec);
-        const rate = Number.isFinite(targetBpm) && targetBpm > 0 && Number.isFinite(song.exactBpm) && song.exactBpm > 0
-          ? Math.max(0.5, Math.min(2.0, targetBpm / song.exactBpm))
-          : 1;
-        return remainingAudioSec / rate;
+        return Math.max(0, getSongUsableEndSec(song) - getSongPlaybackStartSec(song))
+          * song.exactBpm / targetBpm;
       }
 
       function isSongEligibleForSession(song, targetBpm = song ? song.bpm : DEFAULT_BPM) {
-        return Boolean(
-          song &&
-          Number.isFinite(song.durationSec) &&
-          song.durationSec >= MIN_SESSION_DURATION_SEC &&
-          getSongUsableDurationSec(song, targetBpm) >= MIN_SESSION_DURATION_SEC
-        );
+        return getSongUsableDurationSec(song, targetBpm) >= MIN_SESSION_DURATION_SEC + SONG_END_MARGIN_SEC;
       }
 
       function getEligibleSongs(tierBpm = null) {
@@ -4664,7 +4661,6 @@
       let fadeOutTimerId = null;
       let lastPlayedSessionSongId = null;
       let sessionSongStarted = false;
-      let failedSongIds = new Set();
       let pendingStartOffsetSec = null;
       let sessionRecoveryMessage = "";
 
@@ -4711,9 +4707,8 @@
         return anyEligible[0] ? anyEligible[0].id : SONGS[0].id;
       }
 
-      function pickEligibleSongForSession(tierBpm = DEFAULT_BPM, excludeId = null, excludeSet = null) {
-        const isExcluded = (s) =>
-          (excludeId && s.id === excludeId) || (excludeSet && excludeSet.has(s.id));
+      function pickEligibleSongForSession(tierBpm = DEFAULT_BPM, excludeId = null) {
+        const isExcluded = (s) => s.id === excludeId;
         const tierPool = getSongsForTier(tierBpm);
         const filteredTier = tierPool.filter((s) => !isExcluded(s));
         if (filteredTier.length > 0) {
@@ -4733,7 +4728,6 @@
         audioMode = DEFAULT_AUDIO_MODE;
         currentBpm = DEFAULT_BPM;
         sessionSongStarted = false;
-        failedSongIds = new Set();
         pendingStartOffsetSec = null;
         sessionRecoveryMessage = "";
         if (rotateFromPrevious && lastPlayedSessionSongId) {
@@ -4985,6 +4979,8 @@
       let isOpeningRandomBounce = false;
       let shuffleBag = [];
       let secondTimerId = null;
+      let sessionRemainingMs = MIN_SESSION_DURATION_SEC * 1000;
+      let sessionDeadlineMs = null;
       let stars = Number(safeStorageGet("h4_dpa_stars") || "0");
       if (!Number.isFinite(stars) || stars < 0) stars = 0;
 
@@ -5641,7 +5637,11 @@
             beatClockRafId = null;
             return;
           }
-          if (!songAudio.paused && songAudio.readyState >= 2) {
+          if (!songAudio.paused && !songAudio.seeking && songAudio.readyState >= 2) {
+            if (songAudio.currentTime >= getSongFirstCountOneSec(song) &&
+                pendingStartOffsetSec === null && songRecoveryTimer === null) {
+              startSessionCountdown();
+            }
             const beatsElapsed = getSongPhraseBeatsElapsed(song, getEffectiveSongTimeSec(songAudio));
             if (beatsElapsed < 0) {
               // Wait cleanly during pre-Count-1 introduction without lighting beats or counting bars
@@ -5803,11 +5803,30 @@
         beatClockRafId = requestAnimationFrame(tickOwnClock);
       }
 
+      function getSafeSongBpm(remainingSec = getSessionRemainingMs() / 1000) {
+        const song = getCurrentSong();
+        const url = new URL(encodeURI(song.src), window.location.href).href;
+        const currentMedia = songAudio.currentSrc === url;
+        const duration = currentMedia && Number.isFinite(songAudio.duration) ? songAudio.duration : Infinity;
+        const playhead = currentMedia ? (pendingStartOffsetSec ?? songAudio.currentTime) : 0;
+        const usableSeconds = getSongUsableEndSec(song, duration) - getSongPlaybackStartSec(song, playhead);
+        return Math.min(MAX_BPM, Math.floor(usableSeconds * song.exactBpm / (remainingSec + SONG_END_MARGIN_SEC)));
+      }
+
       function updateSongPlaybackRate() {
+        if (!isSongPlaybackEnabled()) return;
+        const limit = getSafeSongBpm();
+        if (limit < MIN_BPM) {
+          recoverWithBuiltInBeat(songLoadSeq, "The audio could not supply the remaining session. Continuing with Built-In Beat.");
+          return;
+        }
+        if (currentBpm > limit) {
+          currentBpm = limit;
+          syncBpmUI();
+        }
         const song = getCurrentSong();
         applyPreservesPitch(songAudio);
-        const rate = Math.max(0.5, Math.min(2.0, currentBpm / song.exactBpm));
-        songAudio.playbackRate = Math.abs(rate - 1) < 0.002 ? 1 : rate;
+        songAudio.playbackRate = currentBpm / song.exactBpm;
       }
 
       function populateSongDropdown(tierBpm) {
@@ -5871,31 +5890,13 @@
         songAudio.pause();
         syncMusicUI();
         startSynthBeatClock(true, false);
-      }
-
-      function tryFallbackEligibleSongBeforeStart(expectedSeq) {
-        if (!isPlaying || !isSongPlaybackEnabled() || expectedSeq !== songLoadSeq) return false;
-        if (sessionSongStarted) return false;
-        const failedSong = getCurrentSong();
-        if (failedSong) failedSongIds.add(failedSong.id);
-        const candidates = getSongsForTier(failedSong ? failedSong.bpm : DEFAULT_BPM)
-          .filter((s) => !failedSongIds.has(s.id));
-        const fallbackPool = candidates.length > 0
-          ? candidates
-          : getEligibleSongs().filter((s) => !failedSongIds.has(s.id));
-        if (!fallbackPool.length) return false;
-        const nextTrack = fallbackPool[0];
-        currentSongId = nextTrack.id;
-        currentBpm = nextTrack.bpm;
-        pendingStartOffsetSec = null;
-        syncBpmUI();
-        loadAndPlayCurrentSong(true);
-        return true;
+        startSessionCountdown();
       }
 
       function armSongRecovery() {
         if (!isPlaying || !isSongPlaybackEnabled() || songRecoveryTimer !== null) return;
         const seq = songLoadSeq;
+        pauseSessionCountdown();
         musicStatusNote.textContent = "Waiting for your song… Beat Only is available now.";
         songRecoveryTimer = setTimeout(() => {
           songRecoveryTimer = null;
@@ -5909,7 +5910,7 @@
       }
 
       function applyPendingStartOffset() {
-        if (pendingStartOffsetSec === null) return;
+        if (pendingStartOffsetSec === null || songAudio.readyState < 1 || songAudio.currentSrc !== songAudio.src) return;
         const targetOffset = pendingStartOffsetSec;
         try {
           if (!Number.isFinite(songAudio.duration) || targetOffset < songAudio.duration) {
@@ -5921,6 +5922,7 @@
 
       function loadAndPlayCurrentSong(restartFromZero = false) {
         if (!isSongPlaybackEnabled()) return;
+        pauseSessionCountdown();
         const seq = ++songLoadSeq;
         const song = getCurrentSong();
         const encodedUrl = new URL(encodeURI(song.src), window.location.href).href;
@@ -5941,14 +5943,10 @@
         if (isTrackChange) {
           songAudio.pause();
           songAudio.src = encodedUrl;
-          try { songAudio.currentTime = startOffsetSec; } catch (_) { }
-          if ((songAudio.readyState || 0) >= 1) pendingStartOffsetSec = null;
-        } else if (restartFromZero) {
-          try { songAudio.currentTime = startOffsetSec; } catch (_) { }
-          if ((songAudio.readyState || 0) >= 1) pendingStartOffsetSec = null;
         }
+        applyPendingStartOffset();
         updateSongPlaybackRate();
-        if (isPlaying) {
+        if (isPlaying && isSongPlaybackEnabled()) {
           armSongRecovery();
           songAudio.play().then(() => {
             if (seq !== songLoadSeq || !isPlaying || !isSongPlaybackEnabled()) return;
@@ -5966,11 +5964,7 @@
               setIntroReadyState(true);
             }
             startSongClockRaf(seq, song.id);
-          }).catch((err) => {
-            const isAutoplayBlocked = err && err.name === "NotAllowedError";
-            if (!isAutoplayBlocked && tryFallbackEligibleSongBeforeStart(seq)) {
-              return;
-            }
+          }).catch(() => {
             recoverWithBuiltInBeat(
               seq,
               sessionSongStarted
@@ -5983,7 +5977,7 @@
 
       function switchToSong(songId, normalizeToTier = true) {
         const target = SONGS.find((s) => s.id === songId);
-        if (!target || !isSongEligibleForSession(target, target.bpm)) return;
+        if (!target || target.id === currentSongId || !isSongEligibleForSession(target, target.bpm)) return;
         currentSongId = target.id;
         safeStorageSet("h4_dpa_song_id", currentSongId);
         songFallbackActive = false;
@@ -6036,9 +6030,8 @@
         }
       });
 
-      // Continuous 5-minute playback contract: NEVER automatically switch songs or restart the track mid-session.
-      // All eligible catalogue tracks supply >= 300s of usable danceable audio. If a track ever ends early
-      // (for example, if BPM was manually increased well above the track's tier), continue smoothly with Built-In Beat.
+      // The tempo cap reserves enough audio before the track's usable end.
+      // An unexpected end is a playback failure, never an instruction to replay or change songs.
       songAudio.addEventListener("ended", () => {
         if (isPlaying && isSongPlaybackEnabled() && totalSecondsLeft > 0) {
           recoverWithBuiltInBeat(
@@ -6060,7 +6053,6 @@
       });
       songAudio.addEventListener("error", () => {
         const seq = songLoadSeq;
-        if (tryFallbackEligibleSongBeforeStart(seq)) return;
         recoverWithBuiltInBeat(
           seq,
           sessionSongStarted
@@ -6122,8 +6114,7 @@
           songAudio.pause();
           songAudio.volume = musicVolume;
         }
-        if (secondTimerId) clearInterval(secondTimerId);
-        secondTimerId = null;
+        pauseSessionCountdown();
       }
 
       function triggerConfetti() {
@@ -6165,8 +6156,12 @@
         eightCountBpmLabel.textContent = `Musical 8-Count Tracker (${displayBpm} BPM)`;
         stageDancerWrap.style.setProperty("--beat-ms", `${beatMs}ms`);
         bpmDownBtn.disabled = displayBpm <= MIN_BPM;
-        bpmUpBtn.disabled = displayBpm >= MAX_BPM;
+        syncBpmIncreaseAvailability();
         syncMusicUI();
+      }
+
+      function syncBpmIncreaseAvailability() {
+        bpmUpBtn.disabled = getDisplayBpm() >= (isSongPlaybackEnabled() ? getSafeSongBpm() : MAX_BPM);
       }
 
       function reanchorNonSongClockAtNewBpm(oldBpm, newBpm) {
@@ -6189,12 +6184,14 @@
 
       function setBpm(newBpm) {
         const oldBpm = currentBpm;
-        currentBpm = Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(newBpm)));
+        const limit = isSongPlaybackEnabled() ? getSafeSongBpm() : MAX_BPM;
+        currentBpm = Math.max(MIN_BPM, Math.min(limit, Math.round(newBpm)));
         safeStorageSet("h4_dpa_bpm", String(currentBpm));
         syncBpmUI();
 
         if (isSongPlaybackEnabled()) {
           updateSongPlaybackRate();
+          if (newBpm > limit) musicStatusNote.textContent = `Tempo capped at ${limit} BPM to finish with this song.`;
         } else if (isPlaying) {
           reanchorNonSongClockAtNewBpm(oldBpm, currentBpm);
         }
@@ -6215,10 +6212,7 @@
             }
           } else {
             // Clicking the active bucket resets playback cleanly to the selected tier BPM
-            currentBpm = tierBpm;
-            safeStorageSet("h4_dpa_bpm", String(currentBpm));
-            syncBpmUI();
-            updateSongPlaybackRate();
+            setBpm(tierBpm);
             return;
           }
         }
@@ -6302,24 +6296,42 @@
           startSynthBeatClock(restartAudio, playInitialAccent);
         }
 
-        // 1-second session countdown only (move switching is strictly beat-locked above)
-        // Do not allow a pre-Count-1 musical introduction to consume active 5:00 dancing time.
+        if (!isSongPlaybackEnabled()) startSessionCountdown();
+      }
+
+      function getSessionRemainingMs() {
+        return sessionDeadlineMs === null
+          ? sessionRemainingMs
+          : Math.max(0, sessionDeadlineMs - performance.now());
+      }
+
+      function pauseSessionCountdown() {
+        sessionRemainingMs = getSessionRemainingMs();
+        totalSecondsLeft = Math.ceil(sessionRemainingMs / 1000);
+        sessionDeadlineMs = null;
+        clearInterval(secondTimerId);
+        secondTimerId = null;
+      }
+
+      function setSessionDuration(seconds) {
+        totalSecondsLeft = seconds;
+        sessionRemainingMs = seconds * 1000;
+        if (sessionDeadlineMs !== null) sessionDeadlineMs = performance.now() + sessionRemainingMs;
+      }
+
+      function startSessionCountdown() {
+        if (sessionDeadlineMs !== null) return;
+        sessionDeadlineMs = performance.now() + sessionRemainingMs;
         secondTimerId = setInterval(() => {
-          if (isSongPlaybackEnabled() && isWaitingForIntro) {
-            return;
-          }
-          if (totalSecondsLeft <= 1) {
-            totalSecondsLeft = 0;
-            updateTimersUI();
+          const wasWildcardNext = isNextIntervalDanceParty();
+          totalSecondsLeft = Math.ceil(getSessionRemainingMs() / 1000);
+          updateTimersUI();
+          if (totalSecondsLeft === 0) {
             finishSession();
             return;
           }
-          const wasWildcardNext = isNextIntervalDanceParty();
-          totalSecondsLeft -= 1;
-          updateTimersUI();
-          if (wasWildcardNext !== isNextIntervalDanceParty()) {
-            prepareNextStageVideo();
-          }
+          syncBpmIncreaseAvailability();
+          if (wasWildcardNext !== isNextIntervalDanceParty()) prepareNextStageVideo();
         }, 1000);
       }
 
@@ -6334,13 +6346,13 @@
         synthPausedBeatPos = 0;
         ownPausedBeatPos = 0;
         if (mode === "random") {
-          totalSecondsLeft = quickDemoMode ? 30 : 300;
+          setSessionDuration(quickDemoMode ? 30 : 300);
           currentGrooveIdx = getBounceGrooveIdx();
           refillShuffleBag(currentGrooveIdx);
           nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
           isOpeningRandomBounce = true;
         } else {
-          totalSecondsLeft = 120;
+          setSessionDuration(120);
           currentGrooveIdx = soloIndex;
           nextGrooveIdx = (soloIndex + 1) % GROOVES.length;
           isOpeningRandomBounce = false;
@@ -6460,6 +6472,7 @@
 
       function setAudioMode(nextMode) {
         const prevMode = audioMode;
+        if (nextMode === prevMode) return;
         audioMode = nextMode;
         visualOnlyFallback = false;
         safeStorageSet("h4_dpa_audio_mode", audioMode);
@@ -6484,9 +6497,10 @@
         ownPausedBeatPos = 0;
 
         if (isSongPlaybackEnabled()) {
-          loadAndPlayCurrentSong(false);
+          loadAndPlayCurrentSong(true);
         } else {
           songAudio.pause();
+          startSessionCountdown();
           if (audioMode === "own") {
             startOwnMusicClock(true);
           } else {
@@ -6557,11 +6571,18 @@
       });
 
       quickDemoBtn.addEventListener("click", () => {
+        const newDuration = quickDemoMode ? 300 : 30;
+        if (mode === "random" && isSongPlaybackEnabled() && getSafeSongBpm(newDuration) < MIN_BPM) {
+          musicStatusNote.textContent = "Choose a new song or start a new session for five minutes.";
+          return;
+        }
         quickDemoMode = !quickDemoMode;
         quickDemoBtn.classList.toggle("is-active", quickDemoMode);
         if (mode === "random") {
           resetDancePartyState();
-          totalSecondsLeft = quickDemoMode ? 30 : 300;
+          setSessionDuration(newDuration);
+          updateSongPlaybackRate();
+          syncBpmIncreaseAvailability();
           moveBarsCompleted = moveBarsCompleted % getTotalCycles();
           renderCurrentGroove(false);
           updateTimersUI();
@@ -6798,6 +6819,7 @@
             getSongFirstCountOneSec,
             getSongStartOffsetSec,
             getSongUsableDurationSec,
+            getSafeSongBpm,
             isSongEligibleForSession,
             getEligibleSongs,
             getCurrentSong,
