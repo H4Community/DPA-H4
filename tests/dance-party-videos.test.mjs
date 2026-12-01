@@ -27,13 +27,20 @@ const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".png": "image/png",
   ".mp4": "video/mp4",
+  ".webm": "video/webm",
   ".mp3": "audio/mpeg",
   ".m4a": "audio/mp4",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
 };
 
-const DANCE_PARTY_FILES = ["GroupDance1.mp4", "GroupDance2.mp4", "Dance3.mp4"];
+const DANCE_PARTY_FILES = [
+  "1-GroupDance.webm",
+  "2-GroupDance.webm",
+  "3-GroupDance.webm",
+  "4-GroupDance.webm",
+];
+const LEGACY_DANCE_PARTY_FILES = ["GroupDance1.mp4", "GroupDance2.mp4", "Dance3.mp4"];
 
 function findChromeBinary() {
   for (const p of CHROME_CANDIDATES) {
@@ -61,11 +68,11 @@ function startAssetServer() {
       return;
     }
     const ext = path.extname(abs).toLowerCase();
-    if (ext === ".mp4") requestedMp4s.push(rel);
+    if (ext === ".mp4" || ext === ".webm") requestedMp4s.push(rel);
 
     const stat = fs.statSync(abs);
     const range = req.headers.range;
-    if (range && (ext === ".mp4" || ext === ".mp3" || ext === ".m4a")) {
+    if (range && (ext === ".mp4" || ext === ".webm" || ext === ".mp3" || ext === ".m4a")) {
       const parts = range.replace(/bytes=/, "").split("-");
       const start = parseInt(parts[0], 10);
       const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
@@ -235,14 +242,16 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
     };
 
     // -----------------------------------------------------------------------
-    // 1. Homepage load: ZERO Dance Party MP4 requests
+    // 1. Homepage load: ZERO Dance Party video requests
     // -----------------------------------------------------------------------
     await cdp.send("Page.navigate", { url: srv.baseUrl });
     await waitForCondition(`document.readyState === "complete" && !!document.getElementById("startRandomDpaBtn")`);
     await new Promise((r) => setTimeout(r, 350));
 
-    const homeDpRequests = srv.requestedMp4s.filter((f) => DANCE_PARTY_FILES.includes(f));
-    assert.deepEqual(homeDpRequests, [], `Homepage must not request any Dance Party MP4s, got ${homeDpRequests}`);
+    const homeDpRequests = srv.requestedMp4s.filter(
+      (f) => DANCE_PARTY_FILES.includes(f) || LEGACY_DANCE_PARTY_FILES.includes(f)
+    );
+    assert.deepEqual(homeDpRequests, [], `Homepage must not request any Dance Party videos, got ${homeDpRequests}`);
 
     // Helper: advance Own Music session one interval at a time until Dance Party activates
     const advanceUntilDanceParty = async (maxSteps = 40) => {
@@ -292,6 +301,9 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
           objectFit: cs.objectFit,
           transform: cs.transform,
           mixBlendMode: cs.mixBlendMode,
+          boxShadow: cs.boxShadow,
+          borderRadius: cs.borderRadius,
+          backgroundColor: cs.backgroundColor,
           muted: v.muted,
           defaultMuted: v.defaultMuted,
           volume: v.volume,
@@ -300,7 +312,9 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
           loop: v.loop,
           playsInline: v.playsInline,
           paused: v.paused,
+          ended: v.ended,
           currentTime: v.currentTime,
+          duration: v.duration,
           crewHidden: crew ? crew.hidden : null,
           width: Math.round(vr.width),
           height: Math.round(vr.height),
@@ -321,25 +335,36 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
     await new Promise((r) => setTimeout(r, 100));
 
     // -----------------------------------------------------------------------
-    // 2. Verify all 3 Dance Party videos individually + rotation 1 -> 2 -> 3
+    // 2. Verify all 4 randomized transparent Dance Party videos individually
     // -----------------------------------------------------------------------
-    const expectedOrder = ["GroupDance1.mp4", "GroupDance2.mp4", "Dance3.mp4"];
-    for (let idx = 0; idx < expectedOrder.length; idx++) {
-      const expectedSrc = expectedOrder[idx];
+    const seenVideos = [];
+    for (let idx = 0; idx < DANCE_PARTY_FILES.length; idx++) {
       const st = await advanceUntilDanceParty();
-      assert.equal(st.activeDancePartyVideo, expectedSrc, `Wildcard #${idx + 1} must play ${expectedSrc}`);
+      const activeSrc = st.activeDancePartyVideo;
+      assert.ok(
+        DANCE_PARTY_FILES.includes(activeSrc),
+        `Wildcard #${idx + 1} must play one of the 4 new transparent videos, got ${activeSrc}`
+      );
+      assert.equal(
+        seenVideos.includes(activeSrc),
+        false,
+        `All 4 Dance Party videos must play before repeating (duplicate ${activeSrc} in ${seenVideos})`
+      );
+      seenVideos.push(activeSrc);
 
       const loaded = await waitForCondition(`(() => {
         const v = document.querySelector("#stageDancerWrap video.dance-party-video");
         return !!(v && v.classList.contains("is-ready") && v.readyState >= 2 && v.videoWidth > 0 && !v.paused);
       })()`, 8000);
-      assert.equal(loaded, true, `${expectedSrc} must decode, reveal, and play automatically`);
+      assert.equal(loaded, true, `${activeSrc} must decode, reveal, and play automatically`);
 
       const info = await inspectDancePartyVideo();
-      assert.equal(info.srcAttr, expectedSrc);
+      assert.equal(info.srcAttr, activeSrc);
       assert.equal(info.objectFit, "contain");
-      assert.equal(info.transform, "none", `${expectedSrc} must not inherit foundational scale transform`);
-      assert.equal(info.mixBlendMode, "normal", `${expectedSrc} must not apply multiply blend over opaque background`);
+      assert.equal(info.transform, "none", `${activeSrc} must not inherit foundational scale transform`);
+      assert.equal(info.mixBlendMode, "normal", `${activeSrc} must not use CSS blend modes`);
+      assert.equal(info.boxShadow, "none", `${activeSrc} must not draw a rectangular video shadow`);
+      assert.equal(info.borderRadius, "0px", `${activeSrc} must not draw a framed video border radius`);
       assert.equal(info.muted, true);
       assert.equal(info.defaultMuted, true);
       assert.equal(info.volume, 0);
@@ -348,12 +373,32 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
       assert.equal(info.loop, true);
       assert.equal(info.playsInline, true);
       assert.equal(info.crewHidden, true, "Static crew fallback must hide once video frame is ready");
-      assert.equal(info.fitsWithinMedia, true, `${expectedSrc} must fit completely inside .dance-party-media without cropping`);
-      assert.equal(info.fitsWithinWrap, true, `${expectedSrc} must fit completely inside .stage-dancer-wrap without cropping`);
+      assert.equal(info.fitsWithinMedia, true, `${activeSrc} must fit completely inside .dance-party-media without cropping`);
+      assert.equal(info.fitsWithinWrap, true, `${activeSrc} must fit completely inside .stage-dancer-wrap without cropping`);
       assert.ok(
         Math.abs(info.renderedAspect - info.naturalAspect) < 0.04,
-        `${expectedSrc} aspect ratio must be preserved (natural ${info.naturalAspect}, rendered ${info.renderedAspect})`
+        `${activeSrc} aspect ratio must be preserved (natural ${info.naturalAspect}, rendered ${info.renderedAspect})`
       );
+
+      // Verify transparent pixels in the rendered video frame via offscreen 2D canvas readback
+      const alphaCheck = await evalJs(`(() => {
+        const v = document.querySelector("#stageDancerWrap video.dance-party-video");
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 32;
+        const ctx = c.getContext("2d");
+        ctx.clearRect(0, 0, 64, 32);
+        ctx.drawImage(v, 0, 0, 64, 32);
+        const tl = ctx.getImageData(1, 1, 1, 1).data;
+        const tr = ctx.getImageData(62, 1, 1, 1).data;
+        const bl = ctx.getImageData(1, 30, 1, 1).data;
+        const br = ctx.getImageData(62, 30, 1, 1).data;
+        return { tl: tl[3], tr: tr[3], bl: bl[3], br: br[3] };
+      })()`);
+      assert.equal(alphaCheck.tl, 0, `${activeSrc} top-left corner must be transparent (alpha=0), got ${alphaCheck.tl}`);
+      assert.equal(alphaCheck.tr, 0, `${activeSrc} top-right corner must be transparent (alpha=0), got ${alphaCheck.tr}`);
+      assert.equal(alphaCheck.bl, 0, `${activeSrc} bottom-left corner must be transparent (alpha=0), got ${alphaCheck.bl}`);
+      assert.equal(alphaCheck.br, 0, `${activeSrc} bottom-right corner must be transparent (alpha=0), got ${alphaCheck.br}`);
 
       // Verify unmute attempts are immediately neutralized
       const afterUnmuteAttempt = await evalJs(`(() => {
@@ -366,11 +411,29 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
       assert.equal(afterUnmuteAttempt.muted, true, "Dance Party video must re-mute if unmute is attempted");
       assert.equal(afterUnmuteAttempt.volume, 0, "Dance Party video volume must stay 0");
 
-      // Capture screenshots at 1366x768 for all 3 videos
-      await saveShot(`1366x768-dp${idx + 1}-${expectedSrc.replace(".mp4", "")}.png`);
+      // Capture beginning screenshot at 1366x768 for every video
+      await saveShot(`1366x768-dp${idx + 1}-${activeSrc.replace(".webm", "")}-begin.png`);
 
-      // On first Dance Party, also verify responsive viewports, audio modes, and pause/resume!
+      // On first Dance Party, also verify continuous loop wraparound, responsive viewports, audio modes, and pause/resume!
       if (idx === 0) {
+        // Verify continuous looping past the ~4.03s clip end without freezing or reverting to fallback
+        await evalJs(`(() => {
+          const v = document.querySelector("#stageDancerWrap video.dance-party-video");
+          if (v && Number.isFinite(v.duration) && v.duration > 1) {
+            v.currentTime = Math.max(0, v.duration - 0.35);
+          }
+        })()`);
+        await new Promise((r) => setTimeout(r, 750));
+        const afterLoop = await inspectDancePartyVideo();
+        assert.equal(afterLoop.paused, false, `${activeSrc} must keep playing after crossing loop boundary`);
+        assert.equal(afterLoop.ended, false, `${activeSrc} must not enter ended state`);
+        assert.equal(afterLoop.crewHidden, true, `${activeSrc} must not revert to static crew artwork at loop end`);
+        assert.ok(
+          afterLoop.currentTime < 1.5,
+          `${activeSrc} must wrap back near start on loop (got currentTime=${afterLoop.currentTime})`
+        );
+        await saveShot(`1366x768-dp1-${activeSrc.replace(".webm", "")}-looped.png`);
+
         // Test all 3 audio modes while Dance Party is active
         for (const mode of ["beat", "songs", "own"]) {
           await evalJs(`document.querySelector('.audio-mode-btn[data-audio-mode="${mode}"]').click()`);
@@ -414,12 +477,12 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
           }
           await new Promise((r) => setTimeout(r, 100));
           const vpInfo = await inspectDancePartyVideo();
-          assert.equal(vpInfo.fitsWithinMedia, true, `GroupDance1 must fit without cropping at ${vp.name}`);
+          assert.equal(vpInfo.fitsWithinMedia, true, `${activeSrc} must fit without cropping at ${vp.name}`);
           assert.ok(
             Math.abs(vpInfo.renderedAspect - vpInfo.naturalAspect) < 0.04,
             `Aspect ratio preserved at ${vp.name}`
           );
-          await saveShot(`${vp.name}-dp1-GroupDance1.png`);
+          await saveShot(`${vp.name}-dp1-${activeSrc.replace(".webm", "")}.png`);
         }
 
         // Restore 1366x768 desktop
@@ -429,26 +492,14 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
         await new Promise((r) => setTimeout(r, 80));
       }
 
-      if (idx === 2) {
-        // Also check Dance3.mp4 (landscape 16:9) on 390px mobile
-        await cdp.send("Emulation.setDeviceMetricsOverride", {
-          width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
-        });
-        await evalJs(`document.getElementById("playerStage").scrollIntoView({ block: "start" })`);
-        await new Promise((r) => setTimeout(r, 100));
-        const mobInfo = await inspectDancePartyVideo();
-        assert.equal(mobInfo.fitsWithinMedia, true, "Dance3.mp4 (16:9) must fit without cropping at 390px mobile");
-        await saveShot(`390x844-mobile-dp3-Dance3.png`);
-        await cdp.send("Emulation.setDeviceMetricsOverride", {
-          width: 1366, height: 768, deviceScaleFactor: 1, mobile: false,
-        });
-        await new Promise((r) => setTimeout(r, 80));
-      }
-
-      if (idx < expectedOrder.length - 1) {
+      if (idx < DANCE_PARTY_FILES.length - 1) {
         await advancePastCurrentDanceParty();
       }
     }
+
+    assert.equal(seenVideos.length, 4, "Must verify all 4 Dance Party videos");
+    const legacyRequested = srv.requestedMp4s.filter((f) => LEGACY_DANCE_PARTY_FILES.includes(f));
+    assert.deepEqual(legacyRequested, [], `Legacy Dance Party videos must never be requested: ${legacyRequested}`);
 
     // -----------------------------------------------------------------------
     // 3. Manual Next Move stops Dance Party video & switches to foundational dancer
@@ -481,7 +532,7 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
     // -----------------------------------------------------------------------
     // 5. Missing video (404) displays existing static Dance Party fallback
     // -----------------------------------------------------------------------
-    srv.setBlockedAssets(["GroupDance1.mp4"]);
+    srv.setBlockedAssets(DANCE_PARTY_FILES);
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
     await evalJs(`(() => {
       document.getElementById("startRandomDpaBtn").click();
