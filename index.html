@@ -3055,8 +3055,10 @@
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
-      border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(20, 20, 20, 0.14);
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
       position: relative;
       z-index: 2;
       opacity: 0;
@@ -5033,24 +5035,31 @@
       const DANCE_PARTY_VIDEOS = [
         {
           id: "group-dance-1",
-          src: "GroupDance1.mp4",
-          width: 720,
-          height: 1280,
+          src: "1-GroupDance.webm",
+          width: 1152,
+          height: 592,
           label: "H4 Hip-Hop Crew Dance Party video 1",
         },
         {
           id: "group-dance-2",
-          src: "GroupDance2.mp4",
-          width: 720,
-          height: 1280,
+          src: "2-GroupDance.webm",
+          width: 1152,
+          height: 592,
           label: "H4 Hip-Hop Crew Dance Party video 2",
         },
         {
-          id: "dance-3",
-          src: "Dance3.mp4",
-          width: 1280,
-          height: 720,
+          id: "group-dance-3",
+          src: "3-GroupDance.webm",
+          width: 1152,
+          height: 592,
           label: "H4 Hip-Hop Crew Dance Party video 3",
+        },
+        {
+          id: "group-dance-4",
+          src: "4-GroupDance.webm",
+          width: 1152,
+          height: 592,
+          label: "H4 Hip-Hop Crew Dance Party video 4",
         },
       ];
 
@@ -5063,18 +5072,71 @@
       let dancePartyChallengeBag = [];
       let lastDancePartyChallengeId = null;
       let activeDancePartyChallenge = null;
-      let nextDancePartyVideoIndex = 0;
+      let dancePartyVideoBag = [];
+      let lastDancePartyVideoId = null;
+      let queuedDancePartyVideo = null;
       let activeDancePartyVideo = null;
+      let cachedTransparentVideoSupport = null;
       let dancePartyRng = () => Math.random();
+      let dancePartyVideoRng = () => Math.random();
+
+      function nextDancePartyVideoRandom() {
+        const val = Number(dancePartyVideoRng());
+        if (!Number.isFinite(val)) return 0;
+        return Math.max(0, Math.min(0.999999, val));
+      }
+
+      function refillDancePartyVideoBag(excludeId) {
+        const list = DANCE_PARTY_VIDEOS.slice();
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(nextDancePartyVideoRandom() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        // Avoid immediate repeat across bag refills (pop() draws from the end)
+        if (excludeId && list.length > 1 && list[list.length - 1].id === excludeId) {
+          [list[0], list[list.length - 1]] = [list[list.length - 1], list[0]];
+        }
+        dancePartyVideoBag = list;
+      }
 
       function getNextDancePartyVideo() {
-        return DANCE_PARTY_VIDEOS[nextDancePartyVideoIndex % DANCE_PARTY_VIDEOS.length];
+        if (!queuedDancePartyVideo) {
+          if (dancePartyVideoBag.length === 0) {
+            refillDancePartyVideoBag(lastDancePartyVideoId);
+          }
+          queuedDancePartyVideo = dancePartyVideoBag.pop();
+        }
+        return queuedDancePartyVideo;
       }
 
       function advanceDancePartyVideo() {
         const chosen = getNextDancePartyVideo();
-        nextDancePartyVideoIndex = (nextDancePartyVideoIndex + 1) % DANCE_PARTY_VIDEOS.length;
+        queuedDancePartyVideo = null;
+        lastDancePartyVideoId = chosen ? chosen.id : null;
         return chosen;
+      }
+
+      function supportsTransparentDancePartyVideo() {
+        if (cachedTransparentVideoSupport !== null) return cachedTransparentVideoSupport;
+        const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+        const isIosWebKit = /(iPhone|iPad|iPod)/i.test(ua);
+        const isSafari = /Safari/i.test(ua) && !/(Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS|Android)/i.test(ua);
+        // Safari / iOS WebKit ignores VP9 WebM alpha channels and renders an opaque rectangle;
+        // fall back cleanly to the transparent static crew artwork there.
+        if (isIosWebKit || isSafari) {
+          cachedTransparentVideoSupport = false;
+          return false;
+        }
+        if (typeof document !== "undefined" && typeof document.createElement === "function") {
+          const probe = document.createElement("video");
+          if (probe && typeof probe.canPlayType === "function") {
+            const canPlay = probe.canPlayType('video/webm; codecs="vp9"') || probe.canPlayType("video/webm");
+            cachedTransparentVideoSupport = canPlay !== "";
+            return cachedTransparentVideoSupport;
+          }
+        }
+        cachedTransparentVideoSupport = true;
+        return true;
       }
 
       function enforceSilentDancePartyVideo(video) {
@@ -5151,7 +5213,9 @@
         dancePartyChallengeBag = [];
         lastDancePartyChallengeId = null;
         activeDancePartyChallenge = null;
-        nextDancePartyVideoIndex = 0;
+        dancePartyVideoBag = [];
+        lastDancePartyVideoId = null;
+        queuedDancePartyVideo = null;
         activeDancePartyVideo = null;
       }
 
@@ -5367,7 +5431,7 @@
           return;
         }
         if (isNextIntervalDanceParty()) {
-          if (isMotionReduced()) {
+          if (isMotionReduced() || !supportsTransparentDancePartyVideo()) {
             clearStagePreload();
             return;
           }
@@ -5400,7 +5464,9 @@
       function mountStageMedia(g) {
         if (currentIntervalType === DANCE_PARTY_ID) {
           const videoSpec = activeDancePartyVideo || getNextDancePartyVideo();
-          const mediaState = isOfflineMode() ? "off" : (isMotionReduced() ? "reduced" : "on");
+          const mediaState = isOfflineMode()
+            ? "off"
+            : (isMotionReduced() ? "reduced" : (supportsTransparentDancePartyVideo() ? "on" : "unsupported"));
           const mediaKey = `${DANCE_PARTY_ID}:${videoSpec.id}:${mediaState}`;
           if (mediaKey === currentStageMediaKey) {
             const existingVideo = stageDancerWrap.querySelector("video.dance-party-video");
@@ -6964,6 +7030,9 @@
             shouldScheduleDanceParty,
             setDancePartyRng: (fn) => {
               dancePartyRng = typeof fn === "function" ? fn : () => Math.random();
+            },
+            setDancePartyVideoRng: (fn) => {
+              dancePartyVideoRng = typeof fn === "function" ? fn : () => Math.random();
             },
             getState: () => ({
               isPlaying,
