@@ -863,44 +863,50 @@ test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 acros
   await selectSongInSession(h, "115-block-party-brass");
 
   const bp = h.SONGS.find((s) => s.id === "115-block-party-brass");
-  assert.equal(h.getSongCountOneBeat(bp), 36, "Block Party Brass must wait until full drum groove at beat 36");
+  assert.equal(h.getSongCountOneBeat(bp), 4, "Block Party Brass must activate Count 1 right after its 4-beat horn intro (beat 4)");
   const c1Sec = h.getSongFirstCountOneSec(bp);
-  assert.ok(c1Sec > 19.05 && c1Sec < 19.25, `Expected Block Party Brass danceable Count 1 near 19.13s, got ${c1Sec.toFixed(3)}s`);
+  assert.ok(c1Sec > 3.70 && c1Sec < 3.85, `Expected Block Party Brass earliest danceable Count 1 near 3.77s, got ${c1Sec.toFixed(3)}s`);
 
   const initialMove = h.getMoveTitle();
 
-  // Play from t = 0.00s across the entire 36-beat intro (raw beats 0..35) -> MUST stay unlit with "Get Ready!" & zero move switches
-  for (const rawBeat of [0.05, 4.05, 12.05, 20.05, 28.05, 35.85]) {
-    const t = Math.max(0, h.getSongTimeForBeat(bp, rawBeat));
-    h.audio.currentTime = t;
+  // Play from t = 0.00s across the silence & 4-beat horn intro (raw beats 0..3) -> MUST stay unlit with "Get Ready!" & zero move switches
+  for (const t of [0.10, 1.20, h.getSongTimeForBeat(bp, 0.05), h.getSongTimeForBeat(bp, 2.05), h.getSongTimeForBeat(bp, 3.85)]) {
+    h.audio.currentTime = Math.max(0, t);
     h.stepRaf();
-    assert.equal(h.getActiveBeatNumber(), 0, `Intro rawBeat ${rawBeat} (t=${t.toFixed(3)}s) must keep all 8 numbers inactive`);
+    assert.equal(h.getActiveBeatNumber(), 0, `Intro t=${t.toFixed(3)}s must keep all 8 numbers inactive`);
     assert.equal(h.el("eightCountCycleLabel").textContent, "Get Ready!", "Must display 'Get Ready!' during intro");
     assert.equal(h.el("eightCountCycleLabel").classList.contains("is-intro"), true, "Must apply is-intro badge class during intro");
-    assert.equal(h.getMoveTitle(), initialMove, `Intro rawBeat ${rawBeat} must NOT trigger move transition`);
+    assert.equal(h.getMoveTitle(), initialMove, `Intro t=${t.toFixed(3)}s must NOT trigger move transition`);
   }
 
-  // Right after danceable Count 1 (raw beat 36.05, t ~ 18.80s): Count 1 MUST activate & "Get Ready!" clears cleanly
-  h.audio.currentTime = h.getSongTimeForBeat(bp, 36.05);
+  // Right after danceable Count 1 (raw beat 4.05, t ~ 3.77s): Count 1 MUST activate & "Get Ready!" clears cleanly
+  h.audio.currentTime = h.getSongTimeForBeat(bp, 4.05);
   h.stepRaf();
-  assert.equal(h.getActiveBeatNumber(), 1, "Musical Count 1 must activate precisely at rawBeat 36 (firstCountOneSec)");
+  assert.equal(h.getActiveBeatNumber(), 1, "Musical Count 1 must activate precisely at rawBeat 4 (firstCountOneSec ~ 3.77s)");
   assert.equal(h.el("eightCountCycleLabel").textContent, "Count 1 of 2");
   assert.equal(h.el("eightCountCycleLabel").classList.contains("is-intro"), false);
   assert.equal(h.getMoveTitle(), initialMove);
 
-  // Step through 2 full musical 8-counts (phrase beats 0..15 -> raw beats 36..51)
+  // Step through 2 full musical 8-counts (phrase beats 0..15 -> raw beats 4..19)
   for (let pb = 1; pb <= 15; pb++) {
-    h.audio.currentTime = h.getSongTimeForBeat(bp, 36 + pb + 0.05);
+    h.audio.currentTime = h.getSongTimeForBeat(bp, 4 + pb + 0.05);
     h.stepRaf();
     assert.equal(h.getActiveBeatNumber(), (pb % 8) + 1, `Phrase beat ${pb} should display Count ${(pb % 8) + 1}`);
     assert.equal(h.getMoveTitle(), initialMove, `Must stay on initial move through phrase beat ${pb}`);
   }
 
-  // Phrase beat 16 (raw beat 52, ~27.09s) -> 2x8 automatic move switch fires strictly on musical Count 1!
-  h.audio.currentTime = h.getSongTimeForBeat(bp, 52.05);
+  // Phrase beat 16 (raw beat 20, ~12.11s) -> 2x8 automatic move switch fires strictly on musical Count 1!
+  h.audio.currentTime = h.getSongTimeForBeat(bp, 20.05);
   h.stepRaf();
   assert.equal(h.getActiveBeatNumber(), 1, "Auto move transition must occur on musical Count 1");
-  assert.notEqual(h.getMoveTitle(), initialMove, "2x8 automatic move switch must fire at phrase beat 16 (raw beat 52)");
+  assert.notEqual(h.getMoveTitle(), initialMove, "2x8 automatic move switch must fire at phrase beat 16 (raw beat 20)");
+
+  // Phrase beat 32 (raw beat 36, ~20.43s — full 808 drum drop) also lands strictly on musical Count 1!
+  for (let pb = 17; pb <= 32; pb++) {
+    h.audio.currentTime = h.getSongTimeForBeat(bp, 4 + pb + 0.05);
+    h.stepRaf();
+  }
+  assert.equal(h.getActiveBeatNumber(), 1, "Full 808 drop at ~20.43s (raw beat 36) must align with musical Count 1");
 
   // Verify every song with countOneBeat > 0 (10 tracks) shows "Get Ready!" during intro and activates Count 1 at firstCountOneSec
   const introSongs = h.SONGS.filter((s) => h.getSongCountOneBeat(s) > 0);
@@ -1214,7 +1220,7 @@ test("Introductory song shows GET READY coaching cue until Count 1, then transit
   await selectSongInSession(hIntro, "115-block-party-brass");
 
   const bp = hIntro.SONGS.find((s) => s.id === "115-block-party-brass");
-  hIntro.audio.currentTime = hIntro.getSongTimeForBeat(bp, 10.05);
+  hIntro.audio.currentTime = hIntro.getSongTimeForBeat(bp, 2.05);
   hIntro.stepRaf();
 
   assert.equal(hIntro.getSyncState().currentGrooveId, "bounce");
@@ -1223,8 +1229,8 @@ test("Introductory song shows GET READY coaching cue until Count 1, then transit
   assert.ok(hIntro.el("playerCoachCue").innerHTML.includes("Listen. Feel the beat."));
   assert.ok(hIntro.el("playerCoachCue").innerHTML.includes("Get those knees ready to bounce!"));
 
-  // At Count 1 (raw beat 36): transitions naturally to opening Bounce coaching message
-  hIntro.audio.currentTime = hIntro.getSongTimeForBeat(bp, 36.05);
+  // At Count 1 (raw beat 4, ~3.77s): transitions naturally to opening Bounce coaching message
+  hIntro.audio.currentTime = hIntro.getSongTimeForBeat(bp, 4.05);
   hIntro.stepRaf();
   assert.equal(hIntro.getActiveBeatNumber(), 1);
   assert.equal(hIntro.getSyncState().currentGrooveId, "bounce");
@@ -1497,4 +1503,119 @@ test("intro playback counts, loading and buffering do not, and pause retains fra
   h.advancePerfNow(340);
   h.stepSecondTimers();
   assert.equal(h.el("totalTimerDisplay").textContent, "04:57");
+});
+
+// =========================================================================
+// 19. Live Classic <-> Hype Switching, 115 <-> 115 Switching, Dance Party Preservation,
+//     & Uninterrupted 5-Minute Block Party Brass Session
+// =========================================================================
+test("Live Classic <-> Hype and 115 <-> 115 switching keeps authoritative timing, playbackRate, and Dance Party intact", async () => {
+  const h = createAppHarness();
+  h.syncApi.setDancePartyRng(() => 0.01);
+  h.el("startRandomDpaBtn").click();
+  await h.flushMicrotasks();
+
+  // Start in Classic (100 BPM) H4 Songs — Robot Factory (Mix 1)
+  selectAudioMode(h, "songs");
+  await h.flushMicrotasks();
+  const classic = h.SONGS.find((s) => s.id === "100-robot-factory-1");
+  assert.equal(h.getSyncState().currentSongId, classic.id);
+  assert.ok(Math.abs(h.audio.playbackRate - (100 / classic.exactBpm)) < 1e-6);
+  assert.equal(h.audio.defaultPlaybackRate, h.audio.playbackRate);
+
+  // Advance through 10 moves (160 beats) + 125 seconds to enter Dance Party
+  for (let i = 0; i < 125; i++) h.stepSecondTimers();
+  for (let b = 0; b <= 160; b++) {
+    h.audio.currentTime = h.getSongTimeForBeat(classic, b + 0.05);
+    h.stepRaf();
+  }
+  assert.equal(h.getSyncState().isDancePartyActive, true, "Session should have entered Dance Party after 10 moves & 120s");
+  assert.equal(h.getActiveBeatNumber(), 1);
+
+  // Switch Classic (100) -> Hype (115) DURING active Dance Party!
+  h.bpmTierBtns[3].click(); // 115 tier -> Block Party Brass
+  await h.flushMicrotasks();
+  const bp = h.SONGS.find((s) => s.id === "115-block-party-brass");
+  assert.equal(h.getSyncState().currentSongId, bp.id);
+  assert.equal(h.getSyncState().currentBpm, 115);
+  assert.equal(h.getSyncState().isDancePartyActive, true, "Switching Classic -> Hype must preserve active Dance Party");
+  assert.ok(Math.abs(h.audio.playbackRate - (115 / bp.exactBpm)) < 1e-6);
+  assert.equal(h.audio.defaultPlaybackRate, h.audio.playbackRate);
+  assert.equal(h.getActiveBeatNumber(), 0, "New song intro must stay unlit until Count 1");
+  assert.equal(h.el("eightCountCycleLabel").textContent, "Get Ready!");
+
+  // Activate Block Party Brass Count 1 at ~3.77s -> Dance Party callout restores cleanly & counts 1..8
+  h.audio.currentTime = h.getSongFirstCountOneSec(bp) + 0.05;
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+  assert.equal(h.getSyncState().isDancePartyActive, true);
+  assert.notEqual(h.el("stageEnergyCallout").textContent, "Get Ready!");
+
+  // Switch between both 115 BPM songs (Block Party Brass -> Recess Breakbeat -> Block Party Brass)
+  h.el("nextSongBtn").click();
+  await h.flushMicrotasks();
+  const rb = h.SONGS.find((s) => s.id === "115-recess-breakbeat");
+  assert.equal(h.getSyncState().currentSongId, rb.id);
+  assert.ok(Math.abs(h.audio.playbackRate - (115 / rb.exactBpm)) < 1e-6);
+  assert.equal(h.getActiveBeatNumber(), 0);
+  h.audio.currentTime = h.getSongFirstCountOneSec(rb) + 0.05;
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+
+  // Switch Hype (115) -> Classic (100)
+  h.bpmTierBtns[1].click();
+  await h.flushMicrotasks();
+  assert.equal(h.getSyncState().currentSongId, classic.id);
+  assert.equal(h.getSyncState().currentBpm, 100);
+  assert.ok(Math.abs(h.audio.playbackRate - (100 / classic.exactBpm)) < 1e-6);
+  h.audio.currentTime = classic.beatOffsetSec + 0.05;
+  h.stepRaf();
+  assert.equal(h.getActiveBeatNumber(), 1);
+});
+
+test("Uninterrupted 5-minute Block Party Brass session maintains exact 1..8 phase with zero missed or duplicated counts", async () => {
+  const h = createAppHarness();
+  h.el("startRandomDpaBtn").click();
+  await selectSongInSession(h, "115-block-party-brass");
+
+  const bp = h.SONGS.find((s) => s.id === "115-block-party-brass");
+  const c1 = h.getSongCountOneBeat(bp);
+  const rate = 115 / bp.exactBpm;
+  assert.ok(Math.abs(h.audio.playbackRate - rate) < 1e-6);
+
+  // Simulate 60 Hz rAF frames across 300 real-time seconds (~300 * rate = ~298s of audio time)
+  const dtReal = 1 / 60;
+  let realElapsed = 0;
+  let secTicks = 0;
+  let lastCount = 0;
+  let transitions = 0;
+  let seenMoves = new Set([h.getSyncState().currentGrooveId]);
+
+  while (realElapsed < 300.2 && h.getSyncState().isPlaying) {
+    const audioSec = realElapsed * rate;
+    h.audio.currentTime = audioSec;
+    h.stepRaf();
+
+    const active = h.getActiveBeatNumber();
+    if (audioSec < h.getSongFirstCountOneSec(bp) - 1e-6) {
+      assert.equal(active, 0, `Intro at t=${audioSec.toFixed(3)}s must remain unlit`);
+    } else if (active !== lastCount) {
+      const expected = lastCount === 0 ? 1 : (lastCount % 8) + 1;
+      assert.equal(active, expected, `Count sequence broke at t=${audioSec.toFixed(3)}s: ${lastCount} -> ${active}`);
+      lastCount = active;
+      transitions++;
+    }
+    seenMoves.add(h.getSyncState().currentGrooveId);
+
+    realElapsed += dtReal;
+    while (secTicks + 1 <= Math.floor(realElapsed)) {
+      h.stepSecondTimers();
+      secTicks++;
+    }
+  }
+
+  assert.equal(h.el("totalTimerDisplay").textContent, "00:00", "5-minute session must finish cleanly");
+  assert.equal(h.getSyncState().isPlaying, false);
+  assert.ok(transitions >= 550 && transitions <= 585, `Expected ~568 beats in 5 min at 115 BPM after 3.77s intro, got ${transitions}`);
+  assert.ok(seenMoves.size >= 10, `Expected full 10-technique progression during 5-min session, saw ${seenMoves.size}`);
 });
