@@ -943,11 +943,23 @@ test("Intro stays inactive with 'Get Ready!' until first danceable Count 1 acros
 });
 
 // =========================================================================
-// 11. Bounce-First Randomization, Shuffle Bag Integrity, & Coaching Cues
+// 11. Fixed 10-Technique Intro Sequence, Post-Intro Randomization, & Coaching Cues
 // =========================================================================
-test("Every randomized DPA session starts with Bounce, shuffles other 9 grooves without repeats, and preserves solo practice", async () => {
-  // Test multiple randomized sessions to verify Bounce is deterministic while subsequent grooves are randomized
-  const secondGrooves = new Set();
+test("Every randomized DPA session follows the fixed 10-technique intro sequence, randomizes after Wave without repeats, and preserves solo practice", async () => {
+  const EXPECTED_INTRO = [
+    "bounce",
+    "rock",
+    "hop",
+    "slide",
+    "shift",
+    "shake",
+    "twist",
+    "tick",
+    "roll",
+    "wave",
+  ];
+  // Test multiple randomized sessions to verify the first 10 techniques are strictly ordered while post-intro moves randomize
+  const postIntroFirstGrooves = new Set();
   for (let run = 0; run < 20; run++) {
     const h = createAppHarness();
     const startBtn = run % 2 === 0 ? "startRandomDpaBtn" : "startRandomDpaBtn2";
@@ -961,21 +973,33 @@ test("Every randomized DPA session starts with Bounce, shuffles other 9 grooves 
     assert.ok(h.el("playerCoachCue").innerHTML.includes("Soft knees. Feel the beat. Find your groove."));
     assert.ok(h.el("playerCoachCue").innerHTML.includes("Every great dancer starts here."));
 
-    // Collect first full cycle (Bounce + other 9 grooves = 10 unique grooves)
+    // Collect first 10 grooves and verify exact introductory order + UP NEXT prediction
     const firstCycle = [h.getSyncState().currentGrooveId];
     for (let step = 0; step < 9; step++) {
+      assert.equal(
+        h.getSyncState().nextGrooveId,
+        EXPECTED_INTRO[step + 1],
+        `UP NEXT at intro step ${step} must predict ${EXPECTED_INTRO[step + 1]}`
+      );
       h.el("nextMoveBtn").click();
       const id = h.getSyncState().currentGrooveId;
-      assert.notEqual(id, firstCycle[firstCycle.length - 1], "Must never repeat immediately consecutively");
+      assert.equal(id, EXPECTED_INTRO[step + 1], `Intro step ${step + 1} must be ${EXPECTED_INTRO[step + 1]}`);
       firstCycle.push(id);
     }
-    assert.equal(firstCycle[0], "bounce");
-    assert.equal(new Set(firstCycle).size, 10, "First cycle must include Bounce followed by all 9 other grooves");
-    secondGrooves.add(firstCycle[1]);
+    assert.deepEqual(firstCycle, EXPECTED_INTRO, "First 10 moves must follow the exact introductory sequence");
+
+    // Move #11 (first randomized move after Wave) must never immediately repeat Wave
+    const postIntroNext = h.getSyncState().nextGrooveId;
+    assert.notEqual(postIntroNext, "wave", "UP NEXT after Wave must never immediately repeat Wave");
+    h.el("nextMoveBtn").click();
+    const firstRandom = h.getSyncState().currentGrooveId;
+    assert.equal(firstRandom, postIntroNext, "Transition after Wave must match UP NEXT prediction");
+    assert.notEqual(firstRandom, "wave", "Wave must never immediately follow Wave when randomization begins");
+    postIntroFirstGrooves.add(firstRandom);
 
     // Continue into subsequent shuffle cycles: Bounce must reappear and no immediate repeats may occur
-    let prev = firstCycle[firstCycle.length - 1];
-    let bounceReappeared = false;
+    let prev = firstRandom;
+    let bounceReappeared = firstRandom === "bounce";
     for (let step = 0; step < 25; step++) {
       h.el("nextMoveBtn").click();
       const cur = h.getSyncState().currentGrooveId;
@@ -990,7 +1014,10 @@ test("Every randomized DPA session starts with Bounce, shuffles other 9 grooves 
     }
     assert.ok(bounceReappeared, "Bounce must reappear in subsequent shuffle cycles");
   }
-  assert.ok(secondGrooves.size >= 3, `Expected randomized subsequent moves across runs, saw only: ${Array.from(secondGrooves).join(", ")}`);
+  assert.ok(
+    postIntroFirstGrooves.size >= 3,
+    `Expected randomized post-intro moves across runs, saw only: ${Array.from(postIntroFirstGrooves).join(", ")}`
+  );
 
   // Verify Bounce-first across all 3 audio modes, quick demo, close/reopen, and pause/resume
   for (const mode of ["beat", "songs", "own"]) {

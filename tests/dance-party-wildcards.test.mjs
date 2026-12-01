@@ -353,7 +353,7 @@ function simulateBeatOnlySession(h, { durationSec = 300, bpm = 100, startAudioSe
 // =========================================================================
 // 1. Pure Scheduler Rules & Boundary Thresholds
 // =========================================================================
-test("shouldScheduleDanceParty enforces 150s, 10-technique, phase limits, and no-consecutive rules", () => {
+test("shouldScheduleDanceParty enforces 120s, 10-technique, progressive phase cadence, and no-consecutive rules", () => {
   const h = createHarness();
   const fn = h.syncApi.shouldScheduleDanceParty;
 
@@ -361,7 +361,7 @@ test("shouldScheduleDanceParty enforces 150s, 10-technique, phase limits, and no
     mode: "random",
     quickDemoMode: false,
     currentIntervalType: "groove",
-    activeElapsedSec: 150,
+    activeElapsedSec: 120,
     completedCount: 10,
     totalGrooves: 10,
     totalWildcardsShown: 0,
@@ -370,14 +370,14 @@ test("shouldScheduleDanceParty enforces 150s, 10-technique, phase limits, and no
     phase3TargetGap: 2,
   };
 
-  // Never before 150s
+  // Never before 120s (2:00)
   assert.equal(fn({ ...base, activeElapsedSec: 0 }), false);
-  assert.equal(fn({ ...base, activeElapsedSec: 149 }), false);
-  // Exactly at 150s threshold -> eligible!
-  assert.equal(fn({ ...base, activeElapsedSec: 150 }), true);
+  assert.equal(fn({ ...base, activeElapsedSec: 119 }), false);
+  // Exactly at 120s threshold -> eligible!
+  assert.equal(fn({ ...base, activeElapsedSec: 120 }), true);
 
   // Never with fewer than 10 completed techniques
-  assert.equal(fn({ ...base, completedCount: 9, activeElapsedSec: 150 }), false);
+  assert.equal(fn({ ...base, completedCount: 9, activeElapsedSec: 120 }), false);
   assert.equal(fn({ ...base, completedCount: 9, activeElapsedSec: 200 }), false);
   assert.equal(fn({ ...base, completedCount: 9, activeElapsedSec: 280 }), false);
 
@@ -386,23 +386,24 @@ test("shouldScheduleDanceParty enforces 150s, 10-technique, phase limits, and no
   assert.equal(fn({ ...base, quickDemoMode: true }), false);
 
   // Never consecutive Dance Party
-  assert.equal(fn({ ...base, currentIntervalType: "dance-party", activeElapsedSec: 150 }), false);
+  assert.equal(fn({ ...base, currentIntervalType: "dance-party", activeElapsedSec: 120 }), false);
   assert.equal(fn({ ...base, currentIntervalType: "dance-party", activeElapsedSec: 285 }), false);
 
-  // Phase 2 (150-179s): max 1 wildcard
-  assert.equal(fn({ ...base, activeElapsedSec: 165, phase2WildcardsShown: 0 }), true);
-  assert.equal(fn({ ...base, activeElapsedSec: 165, phase2WildcardsShown: 1, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 5 }), false);
+  // Phase 2 (120-179s / 2:00-3:00): first eligible triggers immediately, then every 3 completed foundational intervals
+  assert.equal(fn({ ...base, activeElapsedSec: 125, totalWildcardsShown: 0 }), true);
+  assert.equal(fn({ ...base, activeElapsedSec: 155, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 2 }), false);
+  assert.equal(fn({ ...base, activeElapsedSec: 165, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 3 }), true);
 
   // Eligibility first achieved after 180s -> triggers immediately at next transition
   assert.equal(fn({ ...base, activeElapsedSec: 190, totalWildcardsShown: 0, groovesCompletedSinceLastWildcard: 1 }), true);
 
-  // Phase 3 (180-269s): respects randomized 2 or 3 interval gap
+  // Phase 3 (180-269s / 3:00-4:30): respects randomized 2 or 3 interval gap
   assert.equal(fn({ ...base, activeElapsedSec: 200, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 1, phase3TargetGap: 2 }), false);
   assert.equal(fn({ ...base, activeElapsedSec: 200, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 2, phase3TargetGap: 2 }), true);
   assert.equal(fn({ ...base, activeElapsedSec: 200, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 2, phase3TargetGap: 3 }), false);
   assert.equal(fn({ ...base, activeElapsedSec: 200, totalWildcardsShown: 1, groovesCompletedSinceLastWildcard: 3, phase3TargetGap: 3 }), true);
 
-  // Phase 4 (270-299s): triggers after 1 completed foundational interval
+  // Phase 4 (270-299s / 4:30-5:00): triggers after 1 completed foundational interval
   assert.equal(fn({ ...base, activeElapsedSec: 270, totalWildcardsShown: 3, groovesCompletedSinceLastWildcard: 0, phase3TargetGap: 3 }), false);
   assert.equal(fn({ ...base, activeElapsedSec: 270, totalWildcardsShown: 3, groovesCompletedSinceLastWildcard: 1, phase3TargetGap: 3 }), true);
 
@@ -411,9 +412,13 @@ test("shouldScheduleDanceParty enforces 150s, 10-technique, phase limits, and no
 });
 
 // =========================================================================
-// 2. Full 5-Minute 100 BPM 2x8 Session: Progression, Challenges, Shuffle Bag, Star
+// 2. Full 5-Minute 100 BPM 2x8 Session: Intro Sequence, Progression, Challenges, Star
 // =========================================================================
-test("Full 5-minute 100 BPM 2x8 session follows all 4 phases, rotates challenges, preserves shuffle bag, and awards 1 star", async () => {
+test("Full 5-minute 100 BPM 2x8 session follows fixed 10-move intro, progressive Dance Party phases, rotates challenges, and awards 1 star", async () => {
+  const EXPECTED_INTRO = [
+    "bounce", "rock", "hop", "slide", "shift",
+    "shake", "twist", "tick", "roll", "wave",
+  ];
   const h = createHarness();
   h.setRng(createSeededRng(42));
   h.el("startRandomDpaBtn").click();
@@ -422,17 +427,21 @@ test("Full 5-minute 100 BPM 2x8 session follows all 4 phases, rotates challenges
   const intervals = simulateBeatOnlySession(h, { durationSec: 300, bpm: 100 });
   const wildcards = intervals.filter((iv) => iv.type === "dance-party");
 
-  assert.equal(intervals[0].id, "bounce", "Session must open with Bounce");
-  assert.ok(wildcards.length >= 3, `Expected multiple Dance Party wildcards in 5-min session, got ${wildcards.length}`);
+  assert.deepEqual(
+    intervals.slice(0, 10).map((iv) => iv.id),
+    EXPECTED_INTRO,
+    "First 10 intervals must follow the exact fixed introductory sequence"
+  );
+  assert.ok(wildcards.length >= 4, `Expected multiple progressive Dance Party wildcards in 5-min session, got ${wildcards.length}`);
 
-  // No Dance Party before 150s
+  // No Dance Party before 120s (2:00)
   for (const wc of wildcards) {
-    assert.ok(wc.startElapsedSec >= 150, `Dance Party appeared too early at ${wc.startElapsedSec}s`);
+    assert.ok(wc.startElapsedSec >= 120, `Dance Party appeared too early at ${wc.startElapsedSec}s`);
   }
 
-  // Max 1 Dance Party in Phase 2 (150-179s)
-  const phase2Wildcards = wildcards.filter((wc) => wc.startElapsedSec >= 150 && wc.startElapsedSec < 180);
-  assert.equal(phase2Wildcards.length, 1, "Phase 2 (2:30-3:00) must have exactly 1 wildcard at 100 BPM 2x8");
+  // Phase 2 (120-179s / 2:00-3:00): at least 1 wildcard; any subsequent Phase 2 wildcard is spaced by 3 foundational moves
+  const phase2Wildcards = wildcards.filter((wc) => wc.startElapsedSec >= 120 && wc.startElapsedSec < 180);
+  assert.ok(phase2Wildcards.length >= 1, "Phase 2 (2:00-3:00) must introduce Dance Party at 100 BPM 2x8");
 
   // No consecutive Dance Parties, and no consecutive duplicate foundational grooves even across a Dance Party
   let lastFoundationalId = null;
@@ -452,12 +461,14 @@ test("Full 5-minute 100 BPM 2x8 session follows all 4 phases, rotates challenges
     }
   }
 
-  // Verify Phase 3 gaps are 2 or 3 foundational intervals, and Phase 4 gap is 1
+  // Verify Phase 2 gap is 3, Phase 3 gaps are 2 or 3 foundational intervals, and Phase 4 gap is 1
   for (let i = 1; i < wildcards.length; i++) {
     const prevIdx = intervals.indexOf(wildcards[i - 1]);
     const currIdx = intervals.indexOf(wildcards[i]);
     const groovesBetween = intervals.slice(prevIdx + 1, currIdx).filter((iv) => iv.type === "groove").length;
-    if (wildcards[i].startElapsedSec < 270) {
+    if (wildcards[i].startElapsedSec < 180) {
+      assert.equal(groovesBetween, 3, `Phase 2 gap must be 3 grooves, got ${groovesBetween}`);
+    } else if (wildcards[i].startElapsedSec < 270) {
       assert.ok(groovesBetween === 2 || groovesBetween === 3, `Phase 3 gap must be 2 or 3 grooves, got ${groovesBetween}`);
     } else {
       assert.ok(groovesBetween >= 1, `Phase 4 gap must be at least 1 groove, got ${groovesBetween}`);
@@ -686,7 +697,7 @@ test("UP NEXT accurately previews DANCE PARTY! only when eligible at transition,
 
     const st = h.getState();
     const upNext = h.el("upNextText").textContent;
-    if (st.activeElapsedSec < 140) {
+    if (st.activeElapsedSec < 110) {
       assert.ok(!upNext.includes("DANCE PARTY"), `UP NEXT must not show Dance Party early at ${st.activeElapsedSec}s`);
     }
     if (upNext.includes("DANCE PARTY")) {
@@ -779,7 +790,7 @@ test("Dance Party randomizes all 4 transparent videos via shuffle bag without co
       "Must never reference legacy Dance Party MP4s"
     );
 
-    if (st.activeElapsedSec < 140) {
+    if (st.activeElapsedSec < 110) {
       assert.equal(dpVideosCreated.length, 0, `No Dance Party video should be created before eligibility (${st.activeElapsedSec}s)`);
     }
 
@@ -852,4 +863,75 @@ test("Dance Party randomizes all 4 transparent videos via shuffle bag without co
     assert.equal(v.playsInline, true, `${v.src} must be playsInline`);
     assert.equal(v.controls, false, `${v.src} must not show controls`);
   }
+});
+
+// =========================================================================
+// 9. Mid-Session BPM & 2x8/3x8 Changes + Restart Reset Introductory Sequence
+// =========================================================================
+test("BPM changes, 2x8/3x8 switches, and session restart preserve and reset the 10-technique introductory sequence", async () => {
+  const EXPECTED_INTRO = [
+    "bounce", "rock", "hop", "slide", "shift",
+    "shake", "twist", "tick", "roll", "wave",
+  ];
+  const h = createHarness();
+  h.setRng(createSeededRng(101));
+  h.el("startRandomDpaBtn").click();
+  await h.flushMicrotasks();
+
+  const seenGrooves = [h.getState().currentGrooveId];
+  let lastId = seenGrooves[0];
+  let bpm = 100;
+  let audioSec = 10.025;
+  let secAccum = 0;
+
+  for (let beat = 0; beat < 420; beat++) {
+    // Mid-session tempo and interval toggles during the introductory sequence
+    if (beat === 40) {
+      h.el("bpmUpBtn").click(); // 105
+      h.el("bpmUpBtn").click(); // 110
+      bpm = 110;
+    }
+    if (beat === 90) {
+      h.el("interval3x8Btn").click(); // switch to 3x8 mid-intro
+    }
+    if (beat === 150) {
+      h.el("interval2x8Btn").click(); // switch back to 2x8
+    }
+
+    const secPerBeat = 60 / bpm;
+    audioSec += secPerBeat;
+    h.setAudioNow(audioSec);
+    h.stepSchedulerIntervals();
+    h.stepRaf();
+
+    const st = h.getState();
+    if (st.currentIntervalType === "groove" && st.currentGrooveId !== lastId) {
+      seenGrooves.push(st.currentGrooveId);
+      lastId = st.currentGrooveId;
+    }
+    if (seenGrooves.length >= 12) break;
+
+    secAccum += secPerBeat;
+    while (secAccum >= 1.0 - 1e-9) {
+      secAccum -= 1.0;
+      h.stepSecondTimer();
+    }
+  }
+
+  assert.deepEqual(
+    seenGrooves.slice(0, 10),
+    EXPECTED_INTRO,
+    "Mid-session BPM and 2x8/3x8 changes must preserve the exact 10-technique intro sequence"
+  );
+  assert.notEqual(seenGrooves[10], "wave", "First randomized move after Wave must never immediately repeat Wave");
+
+  // Close and reopen -> introductory sequence must reset cleanly back to Bounce -> Rock -> Hop
+  h.el("closeModalBtn").click();
+  h.el("startRandomDpaBtn").click();
+  await h.flushMicrotasks();
+  assert.equal(h.getState().currentGrooveId, "bounce");
+  assert.equal(h.getState().nextGrooveId, "rock");
+  h.el("nextMoveBtn").click();
+  assert.equal(h.getState().currentGrooveId, "rock");
+  assert.equal(h.getState().nextGrooveId, "hop");
 });
