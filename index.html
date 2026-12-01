@@ -3127,6 +3127,106 @@
       font-size: 0.9rem;
     }
 
+    .restart-session-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #FFFDF7;
+      color: var(--ink);
+    }
+
+    .restart-session-btn:hover {
+      background: var(--yellow);
+    }
+
+    .restart-session-btn[hidden] {
+      display: none;
+    }
+
+    .restart-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+    }
+
+    .restart-confirm-dialog {
+      width: min(420px, calc(100vw - 32px));
+      max-width: 100%;
+      margin: auto;
+      padding: 22px 24px;
+      background: #FFFDF7;
+      color: var(--ink);
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 8px 8px 0px var(--ink);
+    }
+
+    .restart-confirm-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    .restart-confirm-dialog::backdrop {
+      background: rgba(20, 20, 20, 0.58);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .restart-confirm-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .restart-confirm-desc {
+      font-size: 0.96rem;
+      line-height: 1.45;
+      margin: 0 0 18px;
+      color: var(--ink-soft);
+    }
+
+    .restart-confirm-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .restart-confirm-actions button {
+      min-height: 44px;
+      padding: 8px 16px;
+      font-size: 0.92rem;
+    }
+
+    .restart-confirm-submit {
+      background: var(--tangerine);
+      color: var(--ink);
+    }
+
+    .restart-confirm-actions button:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 480px) {
+      .player-session-controls {
+        gap: 6px;
+      }
+
+      .player-session-controls button {
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+
+      .restart-confirm-dialog {
+        padding: 18px;
+      }
+    }
+
     .stage-media-note {
       max-width: 22ch;
       font-weight: 800;
@@ -4047,6 +4147,15 @@
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
       <div class="player-session-controls" role="group" aria-label="Session controls">
+          <button type="button" class="mini-ctrl restart-session-btn" id="restartSessionBtn"
+            title="Restart a fresh 5-minute DPA session with your current music and settings">
+            <svg class="restart-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
+              stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Restart</span>
+          </button>
           <button type="button" class="comic-btn" id="playPauseBtn"
             style="background: var(--lime);">
             ⏸ Pause (Space)
@@ -4059,6 +4168,16 @@
             ✕ Close (Esc)
           </button>
       </div>
+
+      <dialog class="restart-confirm-dialog" id="restartConfirmDialog"
+        aria-labelledby="restartConfirmTitle" aria-describedby="restartConfirmDesc">
+        <h1 class="restart-confirm-title" id="restartConfirmTitle">Restart your DPA?</h1>
+        <p class="restart-confirm-desc" id="restartConfirmDesc">Start a fresh 5-minute session with your current music and settings.</p>
+        <form method="dialog" class="restart-confirm-actions">
+          <button type="submit" class="mini-ctrl restart-confirm-cancel" id="restartCancelBtn" value="cancel" autofocus>Cancel</button>
+          <button type="submit" class="comic-btn restart-confirm-submit" id="restartConfirmBtn" value="restart">Restart DPA</button>
+        </form>
+      </dialog>
 
       <div class="player-header">
         <span class="player-mode-pill" id="playerModeLabel">🎲 5-MIN RANDOM DPA MIX</span>
@@ -4702,6 +4821,8 @@
       // Own Music drift-free performance.now() clock
       let ownOriginMs = 0;
       let ownPausedBeatPos = 0;
+      let tapTimestamps = [];
+      let tapSequenceCount = 0;
 
       function isOfflineMode() {
         return document.body.classList.contains("offline-mode");
@@ -4983,6 +5104,9 @@
       const upNextBanner = document.getElementById("upNextBanner");
       const upNextText = document.getElementById("upNextText");
       const playPauseBtn = document.getElementById("playPauseBtn");
+      const restartSessionBtn = document.getElementById("restartSessionBtn");
+      const restartConfirmDialog = document.getElementById("restartConfirmDialog");
+      let wasPlayingBeforeRestartConfirm = false;
       const beatBoxes = Array.from(document.querySelectorAll(".beat-box"));
       const audioOnboardingStrip = document.getElementById("audioOnboardingStrip");
       const audioTipsToggleBtn = document.getElementById("audioTipsToggleBtn");
@@ -6362,6 +6486,10 @@
         const stageVideo = stageDancerWrap.querySelector("video.move-video, video.dance-party-video");
         if (stageVideo) stageVideo.pause();
         stopBeatClocks();
+        if (duckTimerId) {
+          clearTimeout(duckTimerId);
+          duckTimerId = null;
+        }
         if (fadeSong) {
           fadeOutSongAudio();
         } else {
@@ -6396,6 +6524,7 @@
       function finishSession() {
         stopLoops(true);
         playPauseBtn.textContent = "↻ Start Again";
+        syncRestartControlVisibility();
         stars += 1;
         safeStorageSet("h4_dpa_stars", String(stars));
         starCountEl.textContent = String(stars);
@@ -6589,43 +6718,87 @@
         }, 1000);
       }
 
+      function syncRestartControlVisibility() {
+        if (!restartSessionBtn) return;
+        restartSessionBtn.hidden = !(isStandardFiveMinRandomSession() && totalSecondsLeft > 0);
+      }
+
+      function resetStandardFiveMinSessionProgress() {
+        stageMediaSeq++;
+        clearStagePreload();
+        cleanupActiveStageVideo();
+        playerStage.classList.remove("is-dance-party");
+        upNextBanner.classList.remove("is-alert");
+        upNextBanner.classList.remove("is-wildcard-next");
+        const confettiLayer = document.getElementById("confettiLayer");
+        if (confettiLayer) confettiLayer.innerHTML = "";
+        resetBeatTrackingState();
+        resetDancePartyState();
+        synthPausedBeatPos = 0;
+        ownPausedBeatPos = 0;
+        tapTimestamps = [];
+        tapSequenceCount = 0;
+        isReplayingSong = false;
+        sessionSongStarted = false;
+        sessionRecoveryMessage = "";
+        setSessionDuration(DANCE_PARTY_SESSION_SECONDS);
+        introSequenceQueue = buildIntroSequenceQueue();
+        shuffleBag = [];
+        currentGrooveIdx = introSequenceQueue.length > 0
+          ? introSequenceQueue.shift()
+          : getBounceGrooveIdx();
+        nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
+        isOpeningRandomBounce = true;
+        currentStageMediaKey = "";
+      }
+
+      function restartCurrentSession() {
+        if (!isStandardFiveMinRandomSession()) return;
+        stopLoops(false);
+        visualOnlyFallback = false;
+        songFallbackActive = false;
+        songAudio.currentTime = 0;
+        resetStandardFiveMinSessionProgress();
+        renderCurrentGroove(false);
+        updateTimersUI();
+        syncRestartControlVisibility();
+        syncVideoMotion();
+        startLoops(true, true);
+      }
+
       function openPlayer(selectedMode, soloIndex = 0) {
         if (!playerModal.classList.contains("is-open")) playerOpener = document.activeElement;
         mode = selectedMode;
         visualOnlyFallback = false;
         songFallbackActive = false;
         resetSessionAudioDefaults(selectedMode === "random");
-        resetBeatTrackingState();
-        resetDancePartyState();
-        introSequenceQueue = [];
-        synthPausedBeatPos = 0;
-        ownPausedBeatPos = 0;
-        if (mode === "random") {
-          setSessionDuration(quickDemoMode ? 30 : 300);
-          if (quickDemoMode) {
-            introSequenceQueue = [];
+        if (mode === "random" && !quickDemoMode) {
+          resetStandardFiveMinSessionProgress();
+        } else {
+          resetBeatTrackingState();
+          resetDancePartyState();
+          introSequenceQueue = [];
+          synthPausedBeatPos = 0;
+          ownPausedBeatPos = 0;
+          tapTimestamps = [];
+          tapSequenceCount = 0;
+          if (mode === "random") {
+            setSessionDuration(30);
             currentGrooveIdx = getBounceGrooveIdx();
             refillShuffleBag(currentGrooveIdx);
             nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+            isOpeningRandomBounce = true;
           } else {
-            introSequenceQueue = buildIntroSequenceQueue();
-            shuffleBag = [];
-            currentGrooveIdx = introSequenceQueue.length > 0
-              ? introSequenceQueue.shift()
-              : getBounceGrooveIdx();
-            nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
+            setSessionDuration(120);
+            currentGrooveIdx = soloIndex;
+            nextGrooveIdx = (soloIndex + 1) % GROOVES.length;
+            isOpeningRandomBounce = false;
           }
-          isOpeningRandomBounce = true;
-        } else {
-          setSessionDuration(120);
-          introSequenceQueue = [];
-          currentGrooveIdx = soloIndex;
-          nextGrooveIdx = (soloIndex + 1) % GROOVES.length;
-          isOpeningRandomBounce = false;
+          currentStageMediaKey = "";
         }
         setAudioTipsVisible(!isAudioTipsDismissed());
+        syncRestartControlVisibility();
         playerModal.classList.add("is-open");
-        currentStageMediaKey = "";
         renderCurrentGroove(false);
         updateTimersUI();
         document.querySelectorAll("body > header, body > main, body > footer")
@@ -6638,6 +6811,10 @@
       }
 
       function closePlayer() {
+        wasPlayingBeforeRestartConfirm = false;
+        if (restartConfirmDialog && restartConfirmDialog.open && typeof restartConfirmDialog.close === "function") {
+          restartConfirmDialog.close();
+        }
         stopLoops(false);
         stageMediaSeq++;
         currentStageMediaKey = "";
@@ -6654,6 +6831,9 @@
         upNextBanner.classList.remove("is-wildcard-next");
         synthPausedBeatPos = 0;
         ownPausedBeatPos = 0;
+        tapTimestamps = [];
+        tapSequenceCount = 0;
+        syncRestartControlVisibility();
         playerModal.classList.remove("is-open");
         document.querySelectorAll("body > header, body > main, body > footer")
           .forEach((element) => { element.inert = false; });
@@ -6682,6 +6862,35 @@
           startLoops(false, false);
         }
       });
+
+      if (restartSessionBtn && restartConfirmDialog) {
+        restartSessionBtn.addEventListener("click", () => {
+          if (!isStandardFiveMinRandomSession() || totalSecondsLeft <= 0) return;
+          if (restartConfirmDialog.open) return;
+          wasPlayingBeforeRestartConfirm = isPlaying;
+          if (isPlaying) {
+            stopLoops(false);
+          }
+          if (typeof restartConfirmDialog.showModal === "function") {
+            restartConfirmDialog.showModal();
+          } else {
+            restartConfirmDialog.open = true;
+          }
+        });
+
+        restartConfirmDialog.addEventListener("close", () => {
+          const choice = restartConfirmDialog.returnValue;
+          restartConfirmDialog.returnValue = "";
+          const shouldResume = wasPlayingBeforeRestartConfirm;
+          wasPlayingBeforeRestartConfirm = false;
+          if (!playerModal.classList.contains("is-open")) return;
+          if (choice === "restart") {
+            restartCurrentSession();
+          } else if (shouldResume && totalSecondsLeft > 0) {
+            startLoops(false, false);
+          }
+        });
+      }
 
       document.getElementById("nextMoveBtn").addEventListener("click", () => {
         isOpeningRandomBounce = false;
@@ -6815,6 +7024,7 @@
         interval2x8Btn.classList.add("is-active");
         interval3x8Btn.classList.remove("is-active");
         quickDemoBtn.classList.remove("is-active");
+        syncRestartControlVisibility();
         if (mode === "random") {
           moveBarsCompleted = moveBarsCompleted % getTotalCycles();
           renderCurrentGroove(false);
@@ -6830,6 +7040,7 @@
         interval3x8Btn.classList.add("is-active");
         interval2x8Btn.classList.remove("is-active");
         quickDemoBtn.classList.remove("is-active");
+        syncRestartControlVisibility();
         if (mode === "random") {
           moveBarsCompleted = moveBarsCompleted % getTotalCycles();
           renderCurrentGroove(false);
@@ -6842,6 +7053,7 @@
       quickDemoBtn.addEventListener("click", () => {
         quickDemoMode = !quickDemoMode;
         quickDemoBtn.classList.toggle("is-active", quickDemoMode);
+        syncRestartControlVisibility();
         if (mode === "random") {
           resetDancePartyState();
           setSessionDuration(quickDemoMode ? 30 : MIN_SESSION_DURATION_SEC);
@@ -6861,8 +7073,6 @@
         setBpm(getDisplayBpm() + 5);
       });
 
-      let tapTimestamps = [];
-      let tapSequenceCount = 0;
       tapBpmBtn.addEventListener("click", () => {
         const now = performance.now();
         if (tapTimestamps.length > 0 && now - tapTimestamps[tapTimestamps.length - 1] > 2000) {
@@ -6890,6 +7100,7 @@
 
       document.addEventListener("keydown", (e) => {
         if (!playerModal.classList.contains("is-open")) return;
+        if (restartConfirmDialog && restartConfirmDialog.open) return;
         if (e.key === "Tab") {
           const controls = [...playerModal.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)")]
             .filter((control) => control.getClientRects().length > 0);
@@ -7094,9 +7305,13 @@
               isPlaying,
               mode,
               quickDemoMode,
+              countsPerMove,
               audioMode,
               currentBpm,
               currentSongId,
+              musicVolume,
+              stars,
+              restartConfirmOpen: Boolean(restartConfirmDialog && restartConfirmDialog.open),
               sessionSongStarted,
               songFallbackActive,
               currentGrooveId: currentIntervalType === DANCE_PARTY_ID
