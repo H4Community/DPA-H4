@@ -1,0 +1,1737 @@
+{
+  "115-block-party-brass": {
+    "verifiedBpm": 115.78,
+    "countOneBeat": 4,
+    "firstCountOneSec": 3.77,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 28.7579,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 29.26,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 29.7999,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 30.302,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 30.839,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 31.3411,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 31.8781,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 32.3802,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 165.5118,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 166.014,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 166.5451,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 167.0473,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 167.5784,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 168.1067,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 169.1109,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 281.6493,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 282.1515,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 282.6826,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 283.1877,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 284.221,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 285.2571,
+        "type": "snare"
+      }
+    ]
+  },
+  "115-recess-breakbeat": {
+    "verifiedBpm": 113.17,
+    "countOneBeat": 32,
+    "firstCountOneSec": 18.67,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 44.1411,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 44.6607,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 45.2063,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 45.7201,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 46.2658,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 46.7824,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 47.3281,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 47.8418,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 188.3109,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 188.8392,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 189.3936,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 189.9044,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 190.4472,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 190.9638,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 191.5124,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 192.0232,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 311.3302,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 311.8585,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 312.3955,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 312.915,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 313.4462,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 313.9773,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 314.5172,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 315.0367,
+        "type": "snare"
+      }
+    ]
+  },
+  "110-golden-era-groove": {
+    "verifiedBpm": 106.88,
+    "countOneBeat": 26,
+    "firstCountOneSec": 15.538,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 42.5215,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 43.0643,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 43.6448,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 44.1905,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 44.7681,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 45.3137,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 45.8942,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 46.437,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 195.1985,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 195.7471,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 196.3247,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 196.8704,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 197.4509,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 197.9937,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 198.5741,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 199.1169,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 320.9985,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 321.5412,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 322.1246,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 322.6616,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 323.2421,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 323.7849,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 324.3654,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 324.9052,
+        "type": "snare"
+      }
+    ]
+  },
+  "110-locker-room-pep": {
+    "verifiedBpm": 108.04,
+    "countOneBeat": 40,
+    "firstCountOneSec": 22.646,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 49.3976,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 49.9316,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 51.052,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 51.6238,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 52.1549,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 52.7006,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 53.2782,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 187.0803,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 187.6114,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 188.1774,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 188.726,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 189.2862,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 189.8434,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 190.9493,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 303.1742,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 303.7286,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 304.2743,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 304.8258,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 305.383,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 305.9432,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 306.4889,
+        "type": "snare"
+      }
+    ]
+  },
+  "110-taco-tuesday-bounce": {
+    "verifiedBpm": 113.6,
+    "countOneBeat": 38,
+    "firstCountOneSec": 21.407,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 55.188,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 55.7134,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 56.7699,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 57.3301,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 57.8264,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 58.3808,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 58.8829,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 198.8528,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 199.3549,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 200.4114,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 200.96,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 201.4679,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 202.5244,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 321.3468,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 321.8518,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 322.4033,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 322.9083,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 323.4656,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 323.9619,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 324.5134,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 325.0213,
+        "type": "snare"
+      }
+    ]
+  },
+  "100-robot-factory-1": {
+    "verifiedBpm": 102.04,
+    "countOneBeat": 0,
+    "firstCountOneSec": 0.022,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 37.715,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 38.8789,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 40.0573,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 41.2328,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 226.4323,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 227.0331,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 227.6078,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 228.2086,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 228.7862,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 229.3841,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 229.9617,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 385.8024,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 386.3655,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 386.9722,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 387.5439,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 388.139,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 388.7166,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 389.3261,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 389.8921,
+        "type": "snare"
+      }
+    ]
+  },
+  "100-robot-factory-2": {
+    "verifiedBpm": 100.91,
+    "countOneBeat": 28,
+    "firstCountOneSec": 17.766,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 51.0694,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 51.6412,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 52.2623,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 52.8312,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 53.4465,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 54.0183,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 54.6278,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 55.2083,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 218.1166,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 218.7291,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 219.3096,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 219.922,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 220.4996,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 221.1149,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 221.6896,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 355.4627,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 356.0403,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 356.6469,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 357.2303,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 357.8427,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 358.4174,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 359.0269,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 359.6103,
+        "type": "snare"
+      }
+    ]
+  },
+  "100-boom-bap-backpack": {
+    "verifiedBpm": 92.52,
+    "countOneBeat": 0,
+    "firstCountOneSec": 0.674,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 31.8055,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 32.4499,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 33.7473,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 34.4062,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 35.0476,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 35.6775,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 36.3421,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 187.4779,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 188.1252,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 189.4197,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 190.0815,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 190.72,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 192.0174,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 317.1062,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 317.7448,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 318.4007,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 319.0422,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 319.6952,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 320.3396,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 321.0101,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 321.637,
+        "type": "snare"
+      }
+    ]
+  },
+  "100-sunday-sneakers": {
+    "verifiedBpm": 100.37,
+    "countOneBeat": 38,
+    "firstCountOneSec": 23.885,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 48.3556,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 48.9825,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 49.5514,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 50.7443,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 51.348,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 51.9401,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 171.9612,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 172.5388,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 173.7346,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 174.347,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 174.9304,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 175.5574,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 176.1263,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 277.0315,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 277.6091,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 278.236,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 278.802,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 279.9949,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 281.1907,
+        "type": "snare"
+      }
+    ]
+  },
+  "95-chalkboard-funk-1": {
+    "verifiedBpm": 94.7,
+    "countOneBeat": 0,
+    "firstCountOneSec": 0.059,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 65.9156,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 66.5484,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 67.184,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 67.8168,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 68.4495,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 69.0823,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 69.7179,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 70.3507,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 172.3501,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 172.9654,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 173.6156,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 174.2338,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 174.8782,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 175.5022,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 176.1437,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 176.7648,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 294.0053,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 294.6264,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 295.2678,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 295.8919,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 296.5304,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 297.1603,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 297.8017,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 298.4258,
+        "type": "snare"
+      }
+    ]
+  },
+  "95-cool-down-cypher": {
+    "verifiedBpm": 96.96,
+    "countOneBeat": 34,
+    "firstCountOneSec": 22.126,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 52.509,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 53.7542,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 54.3666,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 54.9936,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 55.6205,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 56.23,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 215.2229,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 215.8266,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 217.0688,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 217.6987,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 218.3111,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 219.5476,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 348.9785,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 349.5909,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 350.8245,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 5,
+        "audioTransientSec": 351.4485,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 352.0639,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 353.3003,
+        "type": "snare"
+      }
+    ]
+  },
+  "95-liquid-motion": {
+    "verifiedBpm": 94.94,
+    "countOneBeat": 34,
+    "firstCountOneSec": 22.75,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 48.0218,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 48.6371,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 3,
+        "audioTransientSec": 49.2931,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 49.8968,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 50.5585,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 51.1623,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 52.4249,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 1,
+        "audioTransientSec": 189.3878,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 190.0002,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 190.6155,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 191.2599,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 5,
+        "audioTransientSec": 191.9216,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 192.5254,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 193.7879,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 300.4691,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 301.0728,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 302.3354,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 303.5951,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 304.8548,
+        "type": "snare"
+      }
+    ]
+  },
+  "95-slow-mo-swagger": {
+    "verifiedBpm": 94.24,
+    "countOneBeat": 32,
+    "firstCountOneSec": 20.479,
+    "referenceTransients": [
+      {
+        "zone": "early",
+        "expectedCount": 1,
+        "audioTransientSec": 45.9465,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 2,
+        "audioTransientSec": 46.5734,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 4,
+        "audioTransientSec": 47.8476,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 5,
+        "audioTransientSec": 48.492,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 6,
+        "audioTransientSec": 49.1189,
+        "type": "snare"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 7,
+        "audioTransientSec": 49.772,
+        "type": "kick"
+      },
+      {
+        "zone": "early",
+        "expectedCount": 8,
+        "audioTransientSec": 50.3931,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 2,
+        "audioTransientSec": 179.467,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 3,
+        "audioTransientSec": 180.1143,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 4,
+        "audioTransientSec": 180.7412,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 6,
+        "audioTransientSec": 182.0154,
+        "type": "snare"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 7,
+        "audioTransientSec": 182.654,
+        "type": "kick"
+      },
+      {
+        "zone": "middle",
+        "expectedCount": 8,
+        "audioTransientSec": 183.2838,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 1,
+        "audioTransientSec": 290.5513,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 2,
+        "audioTransientSec": 291.1753,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 3,
+        "audioTransientSec": 291.8168,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 4,
+        "audioTransientSec": 292.4408,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 6,
+        "audioTransientSec": 293.7063,
+        "type": "snare"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 7,
+        "audioTransientSec": 294.3507,
+        "type": "kick"
+      },
+      {
+        "zone": "late",
+        "expectedCount": 8,
+        "audioTransientSec": 294.9718,
+        "type": "snare"
+      }
+    ]
+  }
+}
