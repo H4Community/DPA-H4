@@ -4999,6 +4999,20 @@
       let nextGrooveIdx = 1;
       let isOpeningRandomBounce = false;
       let shuffleBag = [];
+      let introSequenceQueue = [];
+
+      const INTRO_SEQUENCE_IDS = [
+        "bounce",
+        "rock",
+        "hop",
+        "slide",
+        "shift",
+        "shake",
+        "twist",
+        "tick",
+        "roll",
+        "wave",
+      ];
       let secondTimerId = null;
       let sessionRemainingMs = MIN_SESSION_DURATION_SEC * 1000;
       let sessionDeadlineMs = null;
@@ -5236,23 +5250,22 @@
         completedCount,
         totalGrooves,
         totalWildcardsShown: shownTotal,
-        phase2WildcardsShown: shownPhase2,
         groovesCompletedSinceLastWildcard: groovesSinceWildcard,
         phase3TargetGap: targetGap,
       }) {
         if (sessionMode !== "random" || isQuickDemo) return false;
         if (intervalType === DANCE_PARTY_ID) return false;
-        if (activeElapsedSec < 150 || activeElapsedSec >= DANCE_PARTY_SESSION_SECONDS) return false;
+        if (activeElapsedSec < 120 || activeElapsedSec >= DANCE_PARTY_SESSION_SECONDS) return false;
         if (completedCount < totalGrooves) return false;
 
-        // Phase 2 — Explore (2:30–3:00): introduce first wildcard once eligible, max 1 in this phase
-        if (activeElapsedSec < 180) {
-          return shownPhase2 < 1;
-        }
-
-        // First wildcard if eligibility is first reached in Phase 3 or Phase 4
+        // First eligible Dance Party triggers immediately at the next natural musical transition
         if (shownTotal === 0) {
           return true;
+        }
+
+        // Phase 2 — Explore (2:00–3:00): every 3 completed foundational intervals
+        if (activeElapsedSec < 180) {
+          return groovesSinceWildcard >= 3;
         }
 
         // Phase 3 — Express (3:00–4:30): every 2 or 3 completed foundational intervals
@@ -5354,6 +5367,12 @@
         }
       }
 
+      function buildIntroSequenceQueue() {
+        return INTRO_SEQUENCE_IDS
+          .map((id) => GROOVES.findIndex((g) => g.id === id))
+          .filter((idx) => idx >= 0);
+      }
+
       function refillShuffleBag(excludeIdx) {
         const indices = GROOVES.map((_, i) => i).filter((i) => i !== excludeIdx);
         for (let i = indices.length - 1; i > 0; i--) {
@@ -5368,6 +5387,13 @@
           refillShuffleBag(excludeIdx);
         }
         return shuffleBag.pop();
+      }
+
+      function drawNextSessionGrooveIdx(excludeIdx) {
+        if (introSequenceQueue.length > 0) {
+          return introSequenceQueue.shift();
+        }
+        return drawNextRandomIdx(excludeIdx);
       }
 
       function formatTime(sec) {
@@ -5782,7 +5808,7 @@
               activeDancePartyChallenge = null;
               activeDancePartyVideo = null;
               currentGrooveIdx = nextGrooveIdx;
-              nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+              nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
             } else {
               const completedGroove = GROOVES[currentGrooveIdx];
               if (isStandardFiveMinRandomSession() && completedGroove) {
@@ -5816,7 +5842,7 @@
                 activeDancePartyChallenge = null;
                 activeDancePartyVideo = null;
                 currentGrooveIdx = nextGrooveIdx;
-                nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+                nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
               }
             }
             moveBarsCompleted = 0;
@@ -6554,16 +6580,28 @@
         resetSessionAudioDefaults(selectedMode === "random");
         resetBeatTrackingState();
         resetDancePartyState();
+        introSequenceQueue = [];
         synthPausedBeatPos = 0;
         ownPausedBeatPos = 0;
         if (mode === "random") {
           setSessionDuration(quickDemoMode ? 30 : 300);
-          currentGrooveIdx = getBounceGrooveIdx();
-          refillShuffleBag(currentGrooveIdx);
-          nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+          if (quickDemoMode) {
+            introSequenceQueue = [];
+            currentGrooveIdx = getBounceGrooveIdx();
+            refillShuffleBag(currentGrooveIdx);
+            nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+          } else {
+            introSequenceQueue = buildIntroSequenceQueue();
+            shuffleBag = [];
+            currentGrooveIdx = introSequenceQueue.length > 0
+              ? introSequenceQueue.shift()
+              : getBounceGrooveIdx();
+            nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
+          }
           isOpeningRandomBounce = true;
         } else {
           setSessionDuration(120);
+          introSequenceQueue = [];
           currentGrooveIdx = soloIndex;
           nextGrooveIdx = (soloIndex + 1) % GROOVES.length;
           isOpeningRandomBounce = false;
@@ -6594,6 +6632,7 @@
         songAudio.currentTime = 0;
         resetBeatTrackingState();
         resetDancePartyState();
+        introSequenceQueue = [];
         playerStage.classList.remove("is-dance-party");
         upNextBanner.classList.remove("is-wildcard-next");
         synthPausedBeatPos = 0;
@@ -6634,7 +6673,7 @@
         activeDancePartyVideo = null;
         if (mode === "random") {
           currentGrooveIdx = nextGrooveIdx;
-          nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
+          nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
         } else {
           currentGrooveIdx = (currentGrooveIdx + 1) % GROOVES.length;
         }
@@ -7051,6 +7090,7 @@
               nextIntervalType: isNextIntervalDanceParty() ? DANCE_PARTY_ID : "groove",
               nextGrooveId: GROOVES[nextGrooveIdx]?.id || null,
               isOpeningRandomBounce,
+              introSequenceRemaining: introSequenceQueue.length,
               shuffleBagLength: shuffleBag.length,
               activeElapsedSec: getActiveElapsedSec(),
               totalSecondsLeft,
