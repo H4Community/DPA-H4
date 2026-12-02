@@ -287,6 +287,9 @@
     if (!enabled) return false;
     consentState = "granted";
     safeStorageSet(CONSENT_STORAGE_KEY, "granted");
+    if (typeof window !== "undefined") {
+      window[`ga-disable-${getMeasurementId()}`] = false;
+    }
     ensureGtagInitialized();
     syncNoticeUI({ show: false });
     restoreSettingsFocus();
@@ -309,6 +312,9 @@
       } catch (_) {
         // Ignore gtag errors during withdrawal.
       }
+    }
+    if (typeof window !== "undefined") {
+      window[`ga-disable-${getMeasurementId()}`] = true;
     }
     syncNoticeUI({ show: false });
     restoreSettingsFocus();

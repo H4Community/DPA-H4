@@ -555,6 +555,7 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
       return {
         statusText,
         stored: localStorage.getItem("h4_analytics_consent"),
+        gaDisabled: window["ga-disable-G-F8LBXXL2ER"] === true,
         eventsBefore,
         eventsAfter,
         lastCall
@@ -563,6 +564,7 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
 
     assert.match(afterWithdraw.statusText, /currently on/i);
     assert.equal(afterWithdraw.stored, "denied");
+    assert.equal(afterWithdraw.gaDisabled, true, "ga-disable flag must halt all remaining gtag collection on withdrawal");
     assert.equal(afterWithdraw.eventsAfter, afterWithdraw.eventsBefore, "No custom events may fire after withdrawal");
     assert.deepEqual(afterWithdraw.lastCall, [
       "consent",
