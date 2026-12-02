@@ -878,6 +878,12 @@
         showError("We couldn’t confirm your request. Your details are still here. Please try again.");
         return;
       }
+      const analyticsDedupeKey = data.leadId || lastAttempt?.key || "";
+      if (isFree) {
+        window.H4Analytics?.trackTutorialRequested?.(analyticsDedupeKey);
+      } else if (isWorkshop || isExplore) {
+        window.H4Analytics?.trackWorkshopInquirySubmitted?.(analyticsDedupeKey);
+      }
       form.hidden = true;
       chooser.hidden = true;
       confirmation.hidden = false;

@@ -3445,6 +3445,101 @@
         width: 100%;
       }
     }
+
+    /* LIGHTWEIGHT ANALYTICS PRIVACY NOTICE */
+    .analytics-notice {
+      position: fixed;
+      inset-inline: 12px;
+      inset-block-end: max(12px, env(safe-area-inset-bottom));
+      z-index: 60;
+      max-width: 760px;
+      margin-inline: auto;
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .analytics-notice[hidden] {
+      display: none;
+    }
+
+    .analytics-notice-copy {
+      flex: 1 1 320px;
+      min-width: 0;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .analytics-notice-status {
+      display: inline-block;
+      margin-inline-end: 6px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .analytics-notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .analytics-notice-btn {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      min-height: 38px;
+      padding: 6px 14px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--ink);
+      background: #FFFFFF;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .analytics-notice-btn--accept {
+      background: var(--lime);
+    }
+
+    .analytics-notice-btn--close {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .analytics-notice-btn:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 640px) {
+      .analytics-notice {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .analytics-notice-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .analytics-notice-btn {
+        min-height: 44px;
+        padding: 8px 14px;
+      }
+    }
   </style>
 </head>
 
@@ -4136,10 +4231,24 @@
           <a href="https://h4community.org" target="_blank" rel="noopener noreferrer">h4community.org</a>
           <a href="https://goalquest.h4community.org" target="_blank" rel="noopener noreferrer">High School Goal Quest</a>
           <button type="button" class="mini-ctrl" id="toggleOfflineBtn">Test Low-Bandwidth Mode</button>
+          <button type="button" class="mini-ctrl" id="analyticsSettingsBtn" aria-controls="analyticsNotice" aria-expanded="false" hidden>Analytics Settings</button>
         </div>
       </div>
     </div>
   </footer>
+
+  <!-- LIGHTWEIGHT PRIVACY & ANALYTICS NOTICE -->
+  <aside class="analytics-notice" id="analyticsNotice" role="region" aria-label="Privacy and analytics preferences" hidden>
+    <p class="analytics-notice-copy">
+      <span class="analytics-notice-status" id="analyticsNoticeStatus" hidden></span>
+      We use optional Google Analytics to measure site visits, classroom DPA sessions, and workshop inquiries—never student data or form contents.
+    </p>
+    <div class="analytics-notice-actions">
+      <button type="button" class="analytics-notice-btn analytics-notice-btn--accept" id="analyticsAcceptBtn">Accept</button>
+      <button type="button" class="analytics-notice-btn" id="analyticsDeclineBtn">Decline</button>
+      <button type="button" class="analytics-notice-btn analytics-notice-btn--close" id="analyticsCloseBtn" hidden>Close</button>
+    </div>
+  </aside>
 
   <!-- SMARTBOARD DPA PLAYER MODAL -->
   <div class="player-modal" id="playerModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="playerMoveTitle">
@@ -4336,6 +4445,7 @@
   </div>
 
   <script src="data/ontario-schools.js" defer></script>
+  <script src="analytics.js" defer></script>
   <script src="teacher-interest-form.js" defer></script>
   <script>
     (function () {
@@ -5122,6 +5232,7 @@
       let currentGrooveIdx = 0;
       let nextGrooveIdx = 1;
       let isOpeningRandomBounce = false;
+      let standardSessionCompletedTracked = false;
       let shuffleBag = [];
       let introSequenceQueue = [];
 
@@ -6534,6 +6645,10 @@
         upNextBanner.classList.remove("is-alert");
         upNextBanner.classList.remove("is-wildcard-next");
         upNextText.textContent = "⭐ DPA COMPLETE! You earned a Classroom Star!";
+        if (isStandardFiveMinRandomSession() && !standardSessionCompletedTracked) {
+          standardSessionCompletedTracked = true;
+          window.H4Analytics?.trackDpaCompleted?.();
+        }
       }
 
       function syncBpmUI() {
@@ -6749,6 +6864,7 @@
           : getBounceGrooveIdx();
         nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
         isOpeningRandomBounce = true;
+        standardSessionCompletedTracked = false;
         currentStageMediaKey = "";
       }
 
@@ -6808,6 +6924,9 @@
         playPauseBtn.focus?.({ preventScroll: true });
         syncVideoMotion();
         startLoops(true, true);
+        if (isStandardFiveMinRandomSession() && isPlaying) {
+          window.H4Analytics?.trackDpaStarted?.();
+        }
       }
 
       function closePlayer() {
@@ -6822,6 +6941,7 @@
         cleanupActiveStageVideo();
         stageDancerWrap.innerHTML = "";
         quickDemoMode = false;
+        standardSessionCompletedTracked = false;
         document.getElementById("quickDemoBtn").classList.remove("is-active");
         songAudio.currentTime = 0;
         resetBeatTrackingState();
