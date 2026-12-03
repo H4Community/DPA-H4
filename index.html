@@ -2611,6 +2611,11 @@
       transform-origin: center 85%;
     }
 
+    .stage-dancer-wrap .move-video[data-custom-framing="true"] {
+      transform: translateY(var(--stage-y, 0%)) scale(var(--stage-scale, 1));
+      transform-origin: center center;
+    }
+
     .stage-dancer-wrap .move-fallback {
       position: absolute;
       inset: 0;
@@ -3768,6 +3773,26 @@
       </div>
     </section>
 
+    <!-- DANCE VOCABULARY SECTION -->
+    <section class="section-wrap" id="dance-vocabulary" aria-labelledby="vocabulary-heading">
+      <div class="section-head">
+        <div>
+          <span class="tag-chip" style="background: var(--yellow); margin-bottom: 8px;">DANCE VOCABULARY</span>
+          <h2 id="vocabulary-heading">Dance Moves You Can Use</h2>
+          <p class="section-sub">
+            Build your dance vocabulary! Learn these hip-hop steps, mix them with your grooves, and create your own dance.
+          </p>
+          <p class="section-sub" style="margin-top: 4px; font-weight: 700; color: var(--ink);">
+            Try a few moves, put them together and make them your own!
+          </p>
+        </div>
+      </div>
+
+      <div class="grooves-grid" id="vocabularyGrid">
+        <!-- Dance vocabulary cards are rendered here by script -->
+      </div>
+    </section>
+
     <!-- TEACHER CORNER (BELOW THE FOLD) -->
     <section class="teacher-divider" aria-labelledby="teacher-heading">
       <div class="section-head">
@@ -4582,6 +4607,109 @@
         }
       ];
 
+      // Separate Dance Vocabulary library (never mixed into the 10-groove 5-minute DPA rotation)
+      const DANCE_VOCABULARY = [
+        {
+          id: "cross-step",
+          num: "01",
+          name: "Basic Top Rock: Cross Step",
+          buttonLabel: "Practice Cross Step",
+          tag: "Vocabulary",
+          color: "#38BDF8",
+          animClass: "anim-rock",
+          shortDesc: "Step across your body, return to the middle and switch sides. Add your own arm movements!",
+          coachCue: "Cross one foot in front, step back to the middle, then cross the other foot—swing your arms wide as you step!",
+          energyLines: ["CROSS STEP SIDE TO SIDE!", "RETURN TO THE MIDDLE!", "ADD YOUR OWN ARM STYLE!"],
+          poster: "images/characters/vocab-cross-step.png",
+          video: "Characters/Videos/Basic Top Rock - Cross Step.mp4",
+          framing: {
+            cardScale: 1.18,
+            cardY: "-5.7%",
+            posterH: "132px",
+            posterBot: "18px",
+            stageScale: 1.2,
+            stageY: "-3.4%"
+          }
+        },
+        {
+          id: "bart-simpson",
+          num: "02",
+          name: "Bart Simpson",
+          buttonLabel: "Practice Bart Simpson",
+          tag: "Vocabulary",
+          color: "#A3E635",
+          animClass: "anim-slide",
+          shortDesc: "Step from side to side and swing your arms with the rhythm!",
+          coachCue: "Step wide to one side while swinging both arms across, bring your feet together, then groove to the other side!",
+          energyLines: ["STEP SIDE TO SIDE!", "SWING THOSE ARMS!", "RIDE THE RHYTHM!"],
+          poster: "images/characters/vocab-bart-simpson.png",
+          video: "Characters/Videos/Bart Simpson.mp4",
+          framing: {
+            cardScale: 1.38,
+            cardY: "10.5%",
+            posterH: "131px",
+            posterBot: "16px",
+            stageScale: 1.4,
+            stageY: "13.2%"
+          }
+        },
+        {
+          id: "humpty-dance",
+          num: "03",
+          name: "Humpty Dance",
+          buttonLabel: "Practice Humpty Dance",
+          tag: "Vocabulary",
+          color: "#FB923C",
+          animClass: "anim-bounce",
+          shortDesc: "Keep your knees loose, bounce to the beat and add your own funky style!",
+          coachCue: "Step wide with loose, bouncy knees, lean into the beat, and reach your arms out with your own funky style!",
+          energyLines: ["LOOSE BOUNCY KNEES!", "BOUNCE TO THE BEAT!", "BRING YOUR FUNKY STYLE!"],
+          poster: "images/characters/vocab-humpty-dance.png",
+          video: "Characters/Videos/Humpty Dance.mp4",
+          framing: {
+            cardScale: 0.88,
+            cardY: "3.2%",
+            posterH: "122px",
+            posterBot: "16px",
+            stageScale: 0.89,
+            stageY: "5.8%"
+          }
+        },
+        {
+          id: "smurf",
+          num: "04",
+          name: "The Smurf",
+          buttonLabel: "Practice The Smurf",
+          tag: "Vocabulary",
+          color: "#F43F5E",
+          animClass: "anim-shift",
+          shortDesc: "Bounce to the beat and groove from side to side. Add some rhythm with your arms!",
+          coachCue: "Keep your knees soft, bounce side to side, and swing your arms smoothly across your chest to the beat!",
+          energyLines: ["GROOVE SIDE TO SIDE!", "BOUNCE WITH THE BEAT!", "ADD RHYTHM WITH YOUR ARMS!"],
+          poster: "images/characters/vocab-smurf.png",
+          video: "Characters/Videos/Smurf.mp4",
+          framing: {
+            cardScale: 0.91,
+            cardY: "1.2%",
+            posterH: "133px",
+            posterBot: "19px",
+            stageScale: 0.93,
+            stageY: "3.4%"
+          }
+        }
+      ];
+
+      function encodeAssetPath(assetPath) {
+        return String(assetPath || "")
+          .split("/")
+          .map((segment) => encodeURIComponent(segment))
+          .join("/");
+      }
+
+      function getMovePosterPath(g) {
+        return g.poster ? encodeAssetPath(g.poster) : `images/characters/${g.character}.png`;
+      }
+
       const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
       function isMotionReduced() {
@@ -4642,6 +4770,15 @@
         const video = document.createElement("video");
         video.className = "move-video";
         video.setAttribute("data-move", g.id);
+        if (g.framing && (g.framing.stageScale !== undefined || g.framing.stageY !== undefined)) {
+          video.setAttribute("data-custom-framing", "true");
+          if (g.framing.stageScale !== undefined && video.style?.setProperty) {
+            video.style.setProperty("--stage-scale", String(g.framing.stageScale));
+          }
+          if (g.framing.stageY !== undefined && video.style?.setProperty) {
+            video.style.setProperty("--stage-y", String(g.framing.stageY));
+          }
+        }
         video.setAttribute("width", "720");
         video.setAttribute("height", "1280");
         video.setAttribute("preload", "auto");
@@ -4652,17 +4789,28 @@
         video.setAttribute("muted", "");
         video.setAttribute("playsinline", "");
         video.setAttribute("loop", "");
-        video.src = g.video;
+        video.src = encodeAssetPath(g.video);
         return video;
       }
 
       function renderMoveMedia(g, isStage = false) {
-        const posterPath = `images/characters/${g.character}.png`;
+        const posterPath = getMovePosterPath(g);
+        const videoPath = encodeAssetPath(g.video);
         const label = `aria-label="${g.name} dance animation"`;
         if (!isStage) {
-          return `<video class="move-video" data-move="${g.id}" data-preview-src="${g.video}"
-            width="720" height="1280" preload="none" loop muted playsinline ${label}></video>
-          <div class="groove-preview-poster" data-move="${g.id}">
+          const videoStyles = [];
+          const posterStyles = [];
+          if (g.framing) {
+            if (g.framing.cardScale !== undefined) videoStyles.push(`--char-scale: ${g.framing.cardScale};`);
+            if (g.framing.cardY !== undefined) videoStyles.push(`--char-y: ${g.framing.cardY};`);
+            if (g.framing.posterH !== undefined) posterStyles.push(`--poster-h: ${g.framing.posterH};`);
+            if (g.framing.posterBot !== undefined) posterStyles.push(`--poster-bot: ${g.framing.posterBot};`);
+          }
+          const videoStyleAttr = videoStyles.length ? ` style="${videoStyles.join(" ")}"` : "";
+          const posterStyleAttr = posterStyles.length ? ` style="${posterStyles.join(" ")}"` : "";
+          return `<video class="move-video" data-move="${g.id}" data-preview-src="${videoPath}"${videoStyleAttr}
+            loading="lazy" width="720" height="1280" preload="none" loop muted playsinline ${label}></video>
+          <div class="groove-preview-poster" data-move="${g.id}"${posterStyleAttr}>
             <img class="groove-char-img" src="${posterPath}" alt="${g.name}" loading="lazy" decoding="async">
           </div>`;
         }
@@ -4698,6 +4846,30 @@
         groovesGrid.insertAdjacentHTML("afterbegin", grooveCardsHtml);
       } else {
         groovesGrid.innerHTML = grooveCardsHtml;
+      }
+
+      // 2b. Render Dance Vocabulary Grid (data-driven, separate from 10 foundational grooves)
+      const vocabularyGrid = document.getElementById("vocabularyGrid");
+      if (vocabularyGrid) {
+        const vocabCardsHtml = DANCE_VOCABULARY.map((v, idx) => `
+          <article class="groove-card" data-vocab-card="${v.id}">
+            <div>
+              <div class="groove-top">
+                <span class="groove-num">${v.num}</span>
+                <span class="groove-tag" style="background: ${v.color};">${v.tag}</span>
+              </div>
+              <div class="groove-art" style="background-color: ${v.color}33;">
+                ${renderMoveMedia(v, false)}
+              </div>
+              <h3 class="groove-title">${v.name}</h3>
+              <p class="groove-desc">${v.shortDesc}</p>
+            </div>
+            <button type="button" class="comic-btn groove-btn" data-vocab-idx="${idx}">
+              ▶ ${v.buttonLabel || `Practice ${v.name}`}
+            </button>
+          </article>
+        `).join("");
+        vocabularyGrid.innerHTML = vocabCardsHtml;
       }
 
       reducedMotionQuery.addEventListener("change", syncVideoMotion);
@@ -5231,7 +5403,20 @@
       let playerOpener = null;
       let currentGrooveIdx = 0;
       let nextGrooveIdx = 1;
+      let activePracticeCollection = "grooves";
+      let activeVocabularyIdx = 0;
       let isOpeningRandomBounce = false;
+
+      function isVocabularyPracticeMode() {
+        return mode === "solo" && activePracticeCollection === "vocabulary";
+      }
+
+      function getActivePracticeMove() {
+        if (isVocabularyPracticeMode()) {
+          return DANCE_VOCABULARY[activeVocabularyIdx] || DANCE_VOCABULARY[0];
+        }
+        return GROOVES[currentGrooveIdx];
+      }
       let standardSessionCompletedTracked = false;
       let shuffleBag = [];
       let introSequenceQueue = [];
@@ -5654,7 +5839,7 @@
             `<span class="stage-cue-line">${challenge.instruction}</span>`;
           return;
         }
-        const g = GROOVES[currentGrooveIdx];
+        const g = getActivePracticeMove();
         if (!g) return;
         if (mode === "random" && isOpeningRandomBounce && g.id === BOUNCE_GROOVE_ID) {
           playerCoachCue.innerHTML =
@@ -5708,8 +5893,10 @@
           if (typeof video.load === "function") video.load();
           return;
         }
-        const nextG = GROOVES[nextGrooveIdx];
-        const currG = GROOVES[currentGrooveIdx];
+        const nextG = isVocabularyPracticeMode()
+          ? DANCE_VOCABULARY[(activeVocabularyIdx + 1) % DANCE_VOCABULARY.length]
+          : GROOVES[nextGrooveIdx];
+        const currG = getActivePracticeMove();
         if (!nextG) return;
         if (currentIntervalType !== DANCE_PARTY_ID && currG && nextG.id === currG.id) return;
         if (stagePreload.grooveId === nextG.id && stagePreload.video && !stagePreload.errored) return;
@@ -5881,9 +6068,10 @@
       }
 
       function renderCurrentGroove(isSwitchAccent = false) {
-        const g = GROOVES[currentGrooveIdx];
+        const g = getActivePracticeMove();
         const nextG = GROOVES[nextGrooveIdx];
         const isDanceParty = currentIntervalType === DANCE_PARTY_ID;
+        const isVocabPractice = isVocabularyPracticeMode();
 
         playerStage.classList.toggle("is-dance-party", isDanceParty);
 
@@ -5899,8 +6087,13 @@
         } else {
           stageVisual.style.backgroundColor = `${g.color}44`;
           mountStageMedia(g);
-          playerMoveNumber.textContent = `TECHNIQUE ${g.num} OF 10 · ${g.tag.toUpperCase()}`;
-          playerMoveTitle.textContent = `${g.num} · THE ${g.name.toUpperCase()}`;
+          if (isVocabPractice) {
+            playerMoveNumber.textContent = `DANCE VOCABULARY ${g.num} OF ${DANCE_VOCABULARY.length} · ${g.tag.toUpperCase()}`;
+            playerMoveTitle.textContent = `${g.num} · ${g.name.toUpperCase()}`;
+          } else {
+            playerMoveNumber.textContent = `TECHNIQUE ${g.num} OF 10 · ${g.tag.toUpperCase()}`;
+            playerMoveTitle.textContent = `${g.num} · THE ${g.name.toUpperCase()}`;
+          }
           playerMoveDesc.textContent = g.shortDesc;
           renderCoachCue();
           stageEnergyCallout.textContent = isWaitingForIntro ? "Get Ready!" : g.energyLines[0];
@@ -5915,6 +6108,10 @@
           upNextText.textContent = nextIsWildcard
             ? "⭐ UP NEXT: DANCE PARTY!"
             : `🎲 UP NEXT: ${nextG.num} · ${nextG.name.toUpperCase()} (${nextG.tag})`;
+        } else if (isVocabPractice) {
+          playerModeLabel.textContent = `🎯 VOCABULARY PRACTICE: ${g.name.toUpperCase()}`;
+          upNextBanner.classList.remove("is-wildcard-next");
+          upNextText.textContent = `🔁 Practicing ${g.name} on loop — press Next Move to try another step!`;
         } else {
           playerModeLabel.textContent = `🎯 TUTORIAL PRACTICE: ${g.name.toUpperCase()}`;
           upNextBanner.classList.remove("is-wildcard-next");
@@ -5949,7 +6146,7 @@
               stageEnergyCallout.textContent = DANCE_PARTY_CALLOUT;
             }
           } else {
-            const g = GROOVES[currentGrooveIdx];
+            const g = getActivePracticeMove();
             if (g && stageEnergyCallout.textContent === "Get Ready!") {
               stageEnergyCallout.textContent = g.energyLines[0];
             }
@@ -6117,8 +6314,8 @@
             stageEnergyCallout.textContent = DANCE_PARTY_CALLOUT;
           }
         } else {
-          const g = GROOVES[currentGrooveIdx];
-          if (beatInEight === 0 || wasWaitingForIntro) {
+          const g = getActivePracticeMove();
+          if (g && (beatInEight === 0 || wasWaitingForIntro)) {
             const lineIdx = moveBarsCompleted % g.energyLines.length;
             stageEnergyCallout.textContent = g.energyLines[lineIdx];
           }
@@ -6636,14 +6833,19 @@
         stopLoops(true);
         playPauseBtn.textContent = "↻ Start Again";
         syncRestartControlVisibility();
+        upNextBanner.classList.remove("is-alert");
+        upNextBanner.classList.remove("is-wildcard-next");
+        triggerConfetti();
+        playVictoryFanfare();
+        if (isVocabularyPracticeMode()) {
+          stageEnergyCallout.textContent = "🎉 GREAT PRACTICE! YOU NAILED THAT STEP!";
+          upNextText.textContent = "✅ VOCABULARY PRACTICE COMPLETE! Press Start Again or try another move!";
+          return;
+        }
         stars += 1;
         safeStorageSet("h4_dpa_stars", String(stars));
         starCountEl.textContent = String(stars);
-        triggerConfetti();
-        playVictoryFanfare();
         stageEnergyCallout.textContent = "🎉 AMAZING JOB CLASS! +1 CLASSROOM STAR!";
-        upNextBanner.classList.remove("is-alert");
-        upNextBanner.classList.remove("is-wildcard-next");
         upNextText.textContent = "⭐ DPA COMPLETE! You earned a Classroom Star!";
         if (isStandardFiveMinRandomSession() && !standardSessionCompletedTracked) {
           standardSessionCompletedTracked = true;
@@ -6882,13 +7084,17 @@
         startLoops(true, true);
       }
 
-      function openPlayer(selectedMode, soloIndex = 0) {
+      function openPlayer(selectedMode, soloIndex = 0, practiceCollection = "grooves") {
         if (!playerModal.classList.contains("is-open")) playerOpener = document.activeElement;
         mode = selectedMode;
+        activePracticeCollection = selectedMode === "solo" && practiceCollection === "vocabulary"
+          ? "vocabulary"
+          : "grooves";
         visualOnlyFallback = false;
         songFallbackActive = false;
         resetSessionAudioDefaults(selectedMode === "random");
         if (mode === "random" && !quickDemoMode) {
+          activeVocabularyIdx = 0;
           resetStandardFiveMinSessionProgress();
         } else {
           resetBeatTrackingState();
@@ -6899,12 +7105,18 @@
           tapTimestamps = [];
           tapSequenceCount = 0;
           if (mode === "random") {
+            activeVocabularyIdx = 0;
             setSessionDuration(30);
             currentGrooveIdx = getBounceGrooveIdx();
             refillShuffleBag(currentGrooveIdx);
             nextGrooveIdx = drawNextRandomIdx(currentGrooveIdx);
             isOpeningRandomBounce = true;
+          } else if (activePracticeCollection === "vocabulary") {
+            setSessionDuration(120);
+            activeVocabularyIdx = Math.max(0, Math.min(DANCE_VOCABULARY.length - 1, soloIndex));
+            isOpeningRandomBounce = false;
           } else {
+            activeVocabularyIdx = 0;
             setSessionDuration(120);
             currentGrooveIdx = soloIndex;
             nextGrooveIdx = (soloIndex + 1) % GROOVES.length;
@@ -6941,6 +7153,8 @@
         cleanupActiveStageVideo();
         stageDancerWrap.innerHTML = "";
         quickDemoMode = false;
+        activePracticeCollection = "grooves";
+        activeVocabularyIdx = 0;
         standardSessionCompletedTracked = false;
         document.getElementById("quickDemoBtn").classList.remove("is-active");
         songAudio.currentTime = 0;
@@ -6968,12 +7182,25 @@
         const btn = e.target.closest("[data-solo-idx]");
         if (!btn) return;
         const idx = Number(btn.getAttribute("data-solo-idx"));
-        openPlayer("solo", idx);
+        openPlayer("solo", idx, "grooves");
       });
+
+      if (vocabularyGrid) {
+        vocabularyGrid.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-vocab-idx]");
+          if (!btn) return;
+          const idx = Number(btn.getAttribute("data-vocab-idx"));
+          openPlayer("solo", idx, "vocabulary");
+        });
+      }
 
       playPauseBtn.addEventListener("click", () => {
         if (totalSecondsLeft === 0) {
-          openPlayer(mode, currentGrooveIdx);
+          if (isVocabularyPracticeMode()) {
+            openPlayer("solo", activeVocabularyIdx, "vocabulary");
+          } else {
+            openPlayer(mode, currentGrooveIdx, "grooves");
+          }
           return;
         }
         if (isPlaying) {
@@ -7020,6 +7247,8 @@
         if (mode === "random") {
           currentGrooveIdx = nextGrooveIdx;
           nextGrooveIdx = drawNextSessionGrooveIdx(currentGrooveIdx);
+        } else if (isVocabularyPracticeMode()) {
+          activeVocabularyIdx = (activeVocabularyIdx + 1) % DANCE_VOCABULARY.length;
         } else {
           currentGrooveIdx = (currentGrooveIdx + 1) % GROOVES.length;
         }
@@ -7424,6 +7653,7 @@
             getState: () => ({
               isPlaying,
               mode,
+              practiceCollection: activePracticeCollection,
               quickDemoMode,
               countsPerMove,
               audioMode,
@@ -7436,7 +7666,7 @@
               songFallbackActive,
               currentGrooveId: currentIntervalType === DANCE_PARTY_ID
                 ? DANCE_PARTY_ID
-                : (GROOVES[currentGrooveIdx]?.id || null),
+                : (getActivePracticeMove()?.id || null),
               currentIntervalType,
               isDancePartyActive: currentIntervalType === DANCE_PARTY_ID,
               nextIntervalType: isNextIntervalDanceParty() ? DANCE_PARTY_ID : "groove",
