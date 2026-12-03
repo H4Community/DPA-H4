@@ -349,8 +349,9 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   `);
   assert.equal(conversionCopy.heading, "Want the Pros to Get Things Started?");
   assert.equal(conversionCopy.hasRemovedCta, false);
-  assert.equal(conversionCopy.contactHref, "mailto:glen@h4community.org");
-  assert.equal(conversionCopy.contactText, "Contact Glen");
+  assert.equal(conversionCopy.contactHref, "mailto:info@h4community.org");
+  assert.equal(conversionCopy.contactText, "Email us!");
+  assert.ok(conversionCopy.text.includes("Questions about rates? Email us!"), "Conversion contact copy must match organization-first CTA");
   for (const phrase of [
     "LIVE SCHOOL PROGRAMS · GTA & ONTARIO",
     "Whether it's one workshop or a school-wide performance, we'll bring the music, moves and energy to your school.",
