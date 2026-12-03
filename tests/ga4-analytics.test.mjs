@@ -288,6 +288,20 @@ test("Local development and automated browser environments disable analytics by 
     assert.equal(result.trackResult, false);
     assert.equal(srv.gtagRequests.length, 0);
     assert.deepEqual(browser.pageErrors, []);
+
+    // Verify dev-only low-bandwidth flag works on localhost and restores cleanly without a public footer button
+    await browser.navigate(`${srv.baseUrl}/?devLowBandwidth=1`);
+    const devLowBandwidth = await browser.cdp.evaluate(`(() => {
+      const hasPublicBtn = Boolean(document.getElementById("toggleOfflineBtn"));
+      const enabledByFlag = document.body.classList.contains("offline-mode") && window.__h4DpaSync.isOfflineMode();
+      document.getElementById("exitOfflineBtn").click();
+      const restored = !document.body.classList.contains("offline-mode") && !window.__h4DpaSync.isOfflineMode();
+      return { hasPublicBtn, enabledByFlag, restored };
+    })()`);
+    assert.equal(devLowBandwidth.hasPublicBtn, false);
+    assert.equal(devLowBandwidth.enabledByFlag, true);
+    assert.equal(devLowBandwidth.restored, true);
+    assert.deepEqual(browser.pageErrors, []);
   } finally {
     await browser.close();
     srv.server.close();
@@ -541,9 +555,15 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
       assert.equal(afterForms.serialized.includes(pii), false, `dataLayer must never contain PII: ${pii}`);
     }
 
-    // 5. Withdraw consent via footer button -> verify gtag consent update denied, persisted, and no further events fire
+    // 5. Withdraw consent via footer Privacy Preferences link -> verify gtag consent update denied, persisted, and no further events fire
     const afterWithdraw = await browser.cdp.evaluate(`(() => {
-      document.getElementById("analyticsSettingsBtn").click();
+      const settingsBtn = document.getElementById("analyticsSettingsBtn");
+      const settingsStyle = getComputedStyle(settingsBtn);
+      const settingsText = settingsBtn.textContent.trim();
+      const hasMiniCtrl = settingsBtn.classList.contains("mini-ctrl");
+      const hasFooterLinkBtn = settingsBtn.classList.contains("footer-link-btn");
+      const hasPublicOfflineBtn = Boolean(document.getElementById("toggleOfflineBtn"));
+      settingsBtn.click();
       const statusText = document.getElementById("analyticsNoticeStatus").textContent;
       document.getElementById("analyticsDeclineBtn").click();
       const eventsBefore = Array.from(window.dataLayer || []).map((a) => Array.from(a)).filter((c) => c[0] === "event").length;
@@ -553,6 +573,12 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
       const eventsAfter = calls.filter((c) => c[0] === "event").length;
       const lastCall = calls[calls.length - 1];
       return {
+        settingsText,
+        hasMiniCtrl,
+        hasFooterLinkBtn,
+        settingsBorderWidth: settingsStyle.borderTopWidth,
+        settingsBoxShadow: settingsStyle.boxShadow,
+        hasPublicOfflineBtn,
         statusText,
         stored: localStorage.getItem("h4_analytics_consent"),
         gaDisabled: window["ga-disable-G-F8LBXXL2ER"] === true,
@@ -562,6 +588,12 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
       };
     })()`);
 
+    assert.equal(afterWithdraw.settingsText, "Privacy Preferences");
+    assert.equal(afterWithdraw.hasMiniCtrl, false, "Privacy Preferences must not use comic mini-ctrl button styling");
+    assert.equal(afterWithdraw.hasFooterLinkBtn, true, "Privacy Preferences must use subtle footer link button styling");
+    assert.equal(afterWithdraw.settingsBorderWidth, "0px");
+    assert.equal(afterWithdraw.settingsBoxShadow, "none");
+    assert.equal(afterWithdraw.hasPublicOfflineBtn, false, "Test Low-Bandwidth Mode button must not be in public footer");
     assert.match(afterWithdraw.statusText, /currently on/i);
     assert.equal(afterWithdraw.stored, "denied");
     assert.equal(afterWithdraw.gaDisabled, true, "ga-disable flag must halt all remaining gtag collection on withdrawal");

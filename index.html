@@ -2045,10 +2045,38 @@
       font-size: 0.9rem;
     }
 
-    .footer-links a {
+    .footer-links a,
+    .footer-links .footer-link-btn {
       color: var(--ink);
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+
+    .footer-links .footer-link-btn {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      line-height: inherit;
+      cursor: pointer;
+    }
+
+    .footer-links .footer-link-btn[hidden] {
+      display: none;
+    }
+
+    .footer-links a:hover,
+    .footer-links .footer-link-btn:hover {
+      opacity: 0.78;
+    }
+
+    .footer-links a:focus-visible,
+    .footer-links .footer-link-btn:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 3px;
+      border-radius: 4px;
     }
 
     /* SMARTBOARD DPA MODAL */
@@ -3584,7 +3612,7 @@
   </header>
 
   <main class="container">
-    <!-- Offline Fallback Notice (toggleable in footer for testing) -->
+    <!-- Offline Fallback Notice (dev flag: ?devLowBandwidth=1 on localhost) -->
     <div class="offline-banner" role="status">
       <span>⚡ Low-Bandwidth Classroom Mode: Animations simplified for older school laptops. Built-in beats can continue after this page loads.
         Dance videos need a connection or previously loaded media.</span>
@@ -3891,7 +3919,7 @@
           </ul>
           <p class="conversion-closing">We can get you movin'!</p>
           <p class="conversion-contact">
-            Questions about rates? <a href="mailto:glen@h4community.org">Contact Glen</a>.
+            Questions about rates? <a href="mailto:info@h4community.org">Email us!</a>
           </p>
         </div>
 
@@ -4255,8 +4283,7 @@
           <a href="mailto:info@h4community.org">info@h4community.org</a>
           <a href="https://h4community.org" target="_blank" rel="noopener noreferrer">h4community.org</a>
           <a href="https://goalquest.h4community.org" target="_blank" rel="noopener noreferrer">High School Goal Quest</a>
-          <button type="button" class="mini-ctrl" id="toggleOfflineBtn">Test Low-Bandwidth Mode</button>
-          <button type="button" class="mini-ctrl" id="analyticsSettingsBtn" aria-controls="analyticsNotice" aria-expanded="false" hidden>Analytics Settings</button>
+          <button type="button" class="footer-link-btn" id="analyticsSettingsBtn" aria-controls="analyticsNotice" aria-expanded="false" hidden>Privacy Preferences</button>
         </div>
       </div>
     </div>
@@ -7509,27 +7536,57 @@
         complianceArrow.textContent = expanded ? "▼" : "▲";
       });
 
-      document.getElementById("toggleOfflineBtn").addEventListener("click", () => {
-        document.body.classList.toggle("offline-mode");
-        document.body.classList.toggle("calm-motion", document.body.classList.contains("offline-mode"));
+      function setOfflineMode(enabled) {
+        const nextState = Boolean(enabled);
+        document.body.classList.toggle("offline-mode", nextState);
+        document.body.classList.toggle("calm-motion", nextState);
         syncVideoMotion();
         syncMusicUI();
-        if (isOfflineMode() && isPlaying) {
+        if (nextState && isPlaying) {
           stopBeatClocks();
           songAudio.pause();
           startSynthBeatClock(false, false);
-        } else if (!isOfflineMode() && isPlaying && isSongPlaybackEnabled()) {
+        } else if (!nextState && isPlaying && isSongPlaybackEnabled()) {
           loadAndPlayCurrentSong(false);
         }
-      });
-      document.getElementById("exitOfflineBtn").addEventListener("click", () => {
-        document.body.classList.remove("offline-mode", "calm-motion");
-        syncVideoMotion();
-        syncMusicUI();
-        if (isPlaying && isSongPlaybackEnabled()) {
-          loadAndPlayCurrentSong(false);
+        return nextState;
+      }
+
+      function toggleOfflineMode() {
+        return setOfflineMode(!isOfflineMode());
+      }
+
+      function isLocalDevHost() {
+        try {
+          const { protocol, hostname } = window.location || {};
+          return protocol === "file:" || hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+        } catch {
+          return false;
         }
-      });
+      }
+
+      const toggleOfflineBtn = document.getElementById("toggleOfflineBtn");
+      if (toggleOfflineBtn) {
+        toggleOfflineBtn.addEventListener("click", () => {
+          toggleOfflineMode();
+        });
+      }
+      const exitOfflineBtn = document.getElementById("exitOfflineBtn");
+      if (exitOfflineBtn) {
+        exitOfflineBtn.addEventListener("click", () => {
+          setOfflineMode(false);
+        });
+      }
+      if (isLocalDevHost()) {
+        try {
+          const devParams = new URLSearchParams(window.location.search);
+          if (devParams.get("devLowBandwidth") === "1") {
+            setOfflineMode(true);
+          }
+        } catch {
+          // Ignore malformed query strings in non-standard environments.
+        }
+      }
 
           const bookWorkshopSection = document.getElementById("book-workshop");
           const bookingFormHeading = document.getElementById("bookingFormHeading");
@@ -7634,6 +7691,9 @@
           window.__h4DpaSync = {
             getVisualOffsetMs: () => visualSyncOffsetMs,
             setVisualOffsetMs: setVisualSyncOffsetMs,
+            isOfflineMode,
+            setOfflineMode,
+            toggleOfflineMode,
             getSongBeatsElapsed,
             getSongPhraseBeatsElapsed,
             getSongTimeForBeat,
