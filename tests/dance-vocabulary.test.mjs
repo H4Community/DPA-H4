@@ -319,16 +319,22 @@ test("Dance Vocabulary section, lazy loading, framing, solo practice, DPA isolat
         const v = art.querySelector("video.move-video");
         const p = art.querySelector(".groove-preview-poster");
         const img = p?.querySelector("img.groove-char-img");
-        const ar = art.getBoundingClientRect();
+        const vr = v ? v.getBoundingClientRect() : null;
         const ir = img ? img.getBoundingClientRect() : null;
+        const vcs = v ? getComputedStyle(v) : null;
+        const ics = img ? getComputedStyle(img) : null;
         return {
           move: v?.getAttribute("data-move"),
           hasPosterAttr: v ? v.hasAttribute("poster") : false,
           muted: v ? v.muted : false,
           loop: v ? v.loop : false,
-          imgH: ir ? Math.round(ir.height) : 0,
-          headCropped: ir ? ir.top < ar.top : false,
-          footCropped: ir ? ir.bottom > ar.bottom : false,
+          posterSrc: img ? img.getAttribute("src") : null,
+          videoTransform: vcs ? vcs.transform : null,
+          imgTransform: ics ? ics.transform : null,
+          deltaW: vr && ir ? Math.abs(vr.width - ir.width) : 999,
+          deltaH: vr && ir ? Math.abs(vr.height - ir.height) : 999,
+          deltaTop: vr && ir ? Math.abs(vr.top - ir.top) : 999,
+          deltaLeft: vr && ir ? Math.abs(vr.left - ir.left) : 999,
         };
       });
     })()`);
@@ -337,9 +343,10 @@ test("Dance Vocabulary section, lazy loading, framing, solo practice, DPA isolat
       assert.equal(c.hasPosterAttr, false, `${c.move}: preview video must not use native poster attribute`);
       assert.equal(c.muted, true, `${c.move}: preview video must be muted`);
       assert.equal(c.loop, true, `${c.move}: preview video must loop`);
-      assert.equal(c.headCropped, false, `${c.move}: static poster head must not be cropped`);
-      assert.equal(c.footCropped, false, `${c.move}: static poster feet must not be cropped`);
-      assert.ok(c.imgH >= 118 && c.imgH <= 145, `${c.move}: poster height should match video height, got ${c.imgH}`);
+      assert.equal(c.posterSrc, `images/posters/${c.move}.webp`, `${c.move}: poster must use frame-0 WebP`);
+      assert.equal(c.imgTransform, c.videoTransform, `${c.move}: poster transform must match video transform`);
+      assert.ok(c.deltaW <= 1 && c.deltaH <= 1, `${c.move}: poster size must match video within 1px (dW=${c.deltaW}, dH=${c.deltaH})`);
+      assert.ok(c.deltaTop <= 1 && c.deltaLeft <= 1, `${c.move}: poster position must match video within 1px (dTop=${c.deltaTop}, dLeft=${c.deltaLeft})`);
     }
 
     // 4. Let all 4 vocabulary videos decode & reveal -> verify silent looping & settled state

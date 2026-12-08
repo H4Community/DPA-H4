@@ -26,6 +26,7 @@ const MIME_TYPES = {
   ".js": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".json": "application/json; charset=utf-8",
@@ -206,10 +207,10 @@ test("Audio tips sit below audio controls, switch modes on click/keyboard, and h
     // =========================================================================
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-    srv.setMp4Delay(700);
+    srv.setMp4Delay(1500);
     await cdp.send("Page.navigate", { url: srv.baseUrl });
-    await waitForCondition(`document.readyState === "complete" && !!document.getElementById("groovesGrid")`);
-    await new Promise((r) => setTimeout(r, 300));
+    await waitForCondition(`(document.readyState === "interactive" || document.readyState === "complete") && document.querySelectorAll("#groovesGrid .groove-art").length === 10`);
+    await new Promise((r) => setTimeout(r, 250));
 
     // Lazy-loading preserved: homepage top must NOT preload all 10 MP4s
     assert.ok(new Set(srv.requestedMp4s).size < 10, `Homepage should not preload all 10 videos, got ${new Set(srv.requestedMp4s).size}`);
@@ -224,25 +225,32 @@ test("Audio tips sit below audio controls, switch modes on click/keyboard, and h
         const v = art.querySelector("video.move-video");
         const p = art.querySelector(".groove-preview-poster");
         const img = p?.querySelector("img.groove-char-img");
-        const ar = art.getBoundingClientRect();
+        const vr = v ? v.getBoundingClientRect() : null;
         const ir = img ? img.getBoundingClientRect() : null;
+        const vcs = v ? getComputedStyle(v) : null;
+        const ics = img ? getComputedStyle(img) : null;
         return {
           move: v?.getAttribute("data-move"),
           hasPosterAttr: v ? v.hasAttribute("poster") : false,
-          videoOpacity: v ? getComputedStyle(v).opacity : null,
+          videoOpacity: vcs ? vcs.opacity : null,
           posterHidden: p ? p.hidden : null,
-          imgH: ir ? Math.round(ir.height) : 0,
-          headCropped: ir ? ir.top < ar.top : false,
-          footCropped: ir ? ir.bottom > ar.bottom : false,
+          posterSrc: img ? img.getAttribute("src") : null,
+          videoTransform: vcs ? vcs.transform : null,
+          imgTransform: ics ? ics.transform : null,
+          deltaW: vr && ir ? Math.abs(vr.width - ir.width) : 999,
+          deltaH: vr && ir ? Math.abs(vr.height - ir.height) : 999,
+          deltaTop: vr && ir ? Math.abs(vr.top - ir.top) : 999,
+          deltaLeft: vr && ir ? Math.abs(vr.left - ir.left) : 999,
         };
       });
     })()`);
     assert.equal(frame0Cards.length, 10);
     for (const c of frame0Cards) {
       assert.equal(c.hasPosterAttr, false, `${c.move}: preview video must NOT use poster attribute`);
-      assert.equal(c.headCropped, false, `${c.move}: static poster head must NOT be cropped`);
-      assert.equal(c.footCropped, false, `${c.move}: static poster feet must NOT be cropped`);
-      assert.ok(c.imgH >= 125 && c.imgH <= 150, `${c.move}: static poster height should match settled dancer (~133-145px), got ${c.imgH}`);
+      assert.equal(c.posterSrc, `images/posters/${c.move}.webp`, `${c.move}: poster must use frame-0 WebP`);
+      assert.equal(c.imgTransform, c.videoTransform, `${c.move}: poster transform must match video transform`);
+      assert.ok(c.deltaW <= 1 && c.deltaH <= 1, `${c.move}: poster size must match video within 1px (dW=${c.deltaW}, dH=${c.deltaH})`);
+      assert.ok(c.deltaTop <= 1 && c.deltaLeft <= 1, `${c.move}: poster position must match video within 1px (dTop=${c.deltaTop}, dLeft=${c.deltaLeft})`);
     }
 
     // Let visible videos decode and capture settled screenshot
@@ -287,6 +295,36 @@ test("Audio tips sit below audio controls, switch modes on click/keyboard, and h
     const calmAllPaused = await evalJs(`[...document.querySelectorAll("#groovesGrid video.move-video")].every((v) => v.paused)`);
     assert.equal(calmAllPaused, true, "Calm Motion must pause homepage previews");
     await evalJs(`document.getElementById("calmMotionBtn").click()`);
+
+    // Reduced-motion mode keeps clean frame-0 posters visible without playing videos
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await cdp.send("Page.reload", { ignoreCache: true });
+    await waitForCondition(`document.readyState === "complete" && document.querySelectorAll("#groovesGrid .groove-art").length === 10`);
+    await evalJs(`document.getElementById("groovesGrid").scrollIntoView({ behavior: "instant", block: "start" })`);
+    await new Promise((r) => setTimeout(r, 300));
+    const reducedCards = await evalJs(`(() => {
+      return [...document.querySelectorAll("#groovesGrid .groove-art")].map((art) => {
+        const v = art.querySelector("video.move-video");
+        const p = art.querySelector(".groove-preview-poster");
+        const img = p?.querySelector("img.groove-char-img");
+        return {
+          move: v?.getAttribute("data-move"),
+          paused: v ? v.paused : true,
+          isReady: v ? v.classList.contains("is-ready") : false,
+          posterHidden: p ? p.hidden : true,
+          imgSrc: img ? img.getAttribute("src") : null,
+        };
+      });
+    })()`);
+    for (const c of reducedCards) {
+      assert.equal(c.paused, true, `${c.move}: reduced-motion must keep video paused`);
+      assert.equal(c.isReady, false, `${c.move}: reduced-motion must not swap in video`);
+      assert.equal(c.posterHidden, false, `${c.move}: reduced-motion must keep frame-0 poster visible`);
+      assert.equal(c.imgSrc, `images/posters/${c.move}.webp`, `${c.move}: reduced-motion must show frame-0 poster`);
+    }
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
     // Failed video request keeps static artwork visible
     srv.setBlocked(["Characters/Videos/bounce.mp4"]);
