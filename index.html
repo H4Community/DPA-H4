@@ -2091,6 +2091,22 @@
       align-self: center;
     }
 
+    .footer-partner-link {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    .footer-partner-link:hover {
+      opacity: 0.8;
+    }
+
+    .footer-partner-link:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 4px;
+    }
+
     .footer-partner-logo {
       display: block;
       width: auto;
@@ -4318,7 +4334,10 @@
       </div>
 
       <div class="footer-partner">
-        <img class="footer-partner-logo" src="images/ver-BKC-fullLogo.png" alt="Breaking Canada" width="2293" height="2137" loading="lazy" decoding="async" />
+        <a href="https://www.breakingcanada.ca/" target="_blank" rel="noopener noreferrer" class="footer-partner-link"
+          aria-label="Breaking Canada (opens in a new tab)">
+          <img class="footer-partner-logo" src="images/ver-BKC-fullLogo.png" alt="Breaking Canada" width="2293" height="2137" loading="lazy" decoding="async" />
+        </a>
       </div>
     </div>
   </footer>
