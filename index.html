@@ -39,6 +39,10 @@
       --radius-xl: 24px;
       --radius-pill: 999px;
       --radius-sketch: 20px;
+      --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-fast: 160ms;
+      --dur-med: 190ms;
+      --focus-ring: #1D4ED8;
       --in-oklab: ;
     }
 
@@ -100,6 +104,34 @@
       transition-duration: 0.01ms !important;
     }
 
+    body.calm-motion :is(
+      .comic-btn,
+      .btn-dpa-start,
+      .btn-secondary,
+      .btn-shuffle-sketch,
+      .groove-card,
+      .promo-card,
+      .groove-btn,
+      .promo-cta,
+      .pill-toggle,
+      #bookWorkshopTopCta,
+      .crew-card-btn,
+      .mini-ctrl,
+      .audio-mode-btn,
+      .audio-tips-btn,
+      .audio-tip-card,
+      .audio-tips-dismiss,
+      .bpm-tier-btn,
+      .analytics-notice-btn
+    ):is(:hover, :active),
+    body.calm-motion .groove-card:hover .groove-art svg,
+    body.calm-motion .promo-card:hover .promo-logo-frame,
+    body.calm-motion .promo-card:hover .promo-illustration-frame,
+    body.calm-motion .brand-pill:hover .brand-mark,
+    body.calm-motion .brand-pill:active .brand-mark {
+      transform: none !important;
+    }
+
     .container {
       max-width: 1240px;
       margin: 0 auto;
@@ -127,7 +159,11 @@
       cursor: pointer;
       text-decoration: none;
       color: var(--ink);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile);
       user-select: none;
     }
 
@@ -138,16 +174,24 @@
 
     .comic-btn:active {
       transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0px var(--ink);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
-    .comic-btn:focus-visible,
-    button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 3px solid var(--coral);
+    :is(.comic-btn, button, a, input, select, summary, [tabindex]):focus-visible {
+      outline: 3px solid var(--focus-ring);
       outline-offset: 3px;
+    }
+
+    .conversion-strip :is(a, h2):focus-visible {
+      outline-color: var(--yellow);
+    }
+
+    .booking-card :is(button, a, input, select, summary, h3):focus-visible {
+      outline-color: var(--focus-ring);
+    }
+
+    .brand-pill:focus-visible {
+      border-radius: var(--radius-sm);
     }
 
     /* Top Header */
@@ -195,6 +239,19 @@
       border: var(--border-w) solid var(--ink);
       border-radius: var(--radius-sm);
       box-shadow: 2px 2px 0px var(--tangerine);
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile);
+    }
+
+    .brand-pill:hover .brand-mark {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--tangerine);
+    }
+
+    .brand-pill:active .brand-mark {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--tangerine);
     }
 
     .brand-mark-logo {
@@ -248,6 +305,9 @@
     }
 
     .pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: #FFFFFF;
       border: var(--border-subtle) solid var(--ink);
       border-radius: var(--radius-pill);
@@ -257,21 +317,29 @@
       font-size: 0.875rem;
       cursor: pointer;
       box-shadow: var(--shadow-xs);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile);
     }
 
     .pill-toggle:hover {
+      background: var(--bg-paper);
       transform: translate(-1px, -1px);
       box-shadow: 3px 3px 0px var(--ink);
     }
 
     .pill-toggle:active {
-      transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0px var(--ink);
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .pill-toggle[aria-pressed="true"] {
       background: var(--cobalt);
+      color: var(--ink);
+      border-width: var(--border-w);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), var(--shadow-xs);
     }
 
     #bookWorkshopTopCta {
@@ -284,8 +352,14 @@
     }
 
     #bookWorkshopTopCta:hover {
+      background: #FFE055;
       transform: translate(-1px, -1px);
       box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    #bookWorkshopTopCta:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     /* Hero Section */
@@ -415,8 +489,19 @@
 
     .btn-dpa-start:hover {
       background: #B4F047;
+      animation: none;
       transform: translate(-1px, -2px);
       box-shadow: 6px 7px 0px var(--ink);
+    }
+
+    .btn-dpa-start:active {
+      animation: none;
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .btn-dpa-start:focus-visible {
+      animation: none;
     }
 
     @keyframes pulseGlow {
@@ -444,8 +529,13 @@
     .btn-secondary:hover {
       background: var(--bg-paper);
       border-color: var(--ink);
-      transform: translateY(-1px);
-      box-shadow: var(--shadow-xs);
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 3px 0px var(--ink);
+    }
+
+    .btn-secondary:active {
+      transform: translate(1px, 1px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     /* Interactive Crew Stage in Hero */
@@ -505,7 +595,11 @@
       box-shadow: 0 3px 0 rgba(17, 17, 17, 0.14);
       padding: 14px 8px 12px;
       cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -516,6 +610,11 @@
       border-color: var(--ink);
       transform: translateY(-4px);
       box-shadow: 3px 5px 0px var(--ink);
+    }
+
+    .crew-card-btn:active {
+      transform: translate(1px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .crew-card-btn.is-jumping svg,
@@ -627,8 +726,8 @@
     }
 
     .btn-shuffle-sketch:active {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0px var(--ink);
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     /* 10 Grooves Tutorial Grid */
@@ -650,7 +749,10 @@
       display: flex;
       flex-direction: column;
       height: 100%;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition:
+        transform var(--dur-med) var(--ease-tactile),
+        box-shadow var(--dur-med) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile);
       min-width: 0;
     }
 
@@ -666,6 +768,12 @@
     .groove-card:hover,
     .promo-card:hover {
       transform: translateY(-3px);
+      box-shadow: 4px 6px 0px var(--ink);
+    }
+
+    #ten-grooves .groove-card:focus-within,
+    .groove-card:focus-within,
+    .promo-card:focus-within {
       box-shadow: 4px 6px 0px var(--ink);
     }
 
@@ -915,7 +1023,7 @@
 
     .groove-btn:active {
       transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0px var(--ink);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     /* Promotional Cards (static grid items, separate from the 10 grooves) */
@@ -1060,23 +1168,44 @@
         scroll-behavior: auto;
       }
 
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
       .btn-dpa-start {
         animation: none;
       }
 
-      .promo-card,
-      .promo-logo-frame,
-      .promo-illustration-frame,
-      .promo-cta {
-        transition: none;
-      }
-
-      .promo-card:hover,
+      :is(
+        .comic-btn,
+        .btn-dpa-start,
+        .btn-secondary,
+        .btn-shuffle-sketch,
+        .groove-card,
+        .promo-card,
+        .groove-btn,
+        .promo-cta,
+        .pill-toggle,
+        #bookWorkshopTopCta,
+        .crew-card-btn,
+        .mini-ctrl,
+        .audio-mode-btn,
+        .audio-tips-btn,
+        .audio-tip-card,
+        .audio-tips-dismiss,
+        .bpm-tier-btn,
+        .analytics-notice-btn
+      ):is(:hover, :active),
+      .groove-card:hover .groove-art svg,
       .promo-card:hover .promo-logo-frame,
       .promo-card:hover .promo-illustration-frame,
-      .promo-cta:hover,
-      .promo-cta:active {
-        transform: none;
+      .brand-pill:hover .brand-mark,
+      .brand-pill:active .brand-mark {
+        transform: none !important;
       }
     }
 
@@ -1131,11 +1260,20 @@
       cursor: pointer;
       text-align: left;
       color: var(--ink);
-      transition: background-color 0.15s ease;
+      transition: background-color var(--dur-med) var(--ease-tactile);
     }
 
     .compliance-trigger:hover {
       background: var(--bg-card);
+    }
+
+    .compliance-trigger[aria-expanded="true"] {
+      background: #FAF6EA;
+    }
+
+    .compliance-trigger:focus-visible {
+      outline-offset: -3px;
+      border-radius: 16px;
     }
 
     .compliance-panel {
@@ -1441,6 +1579,10 @@
       background: #FFE055;
     }
 
+    .signup-choice-btn[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px var(--ink), var(--shadow-sm);
+    }
+
     .signup-choice-link {
       display: inline-flex;
       align-items: center;
@@ -1466,10 +1608,15 @@
 
     .signup-choice-link:focus-visible,
     .signup-back-btn:focus-visible,
-    .signup-disclosure summary:focus-visible,
     .combobox-clear:focus-visible {
-      outline: 3px solid var(--ink);
+      outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
+    }
+
+    .signup-disclosure summary:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: -3px;
+      border-radius: var(--radius-sm);
     }
 
     .signup-panel-header {
@@ -1542,6 +1689,17 @@
       font-size: max(1rem, 1em);
       color: var(--ink);
       background: var(--bg-paper);
+      transition:
+        border-color var(--dur-med) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile);
+    }
+
+    .form-field :is(input, select):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-color: var(--ink);
+      background-color: #FFFFFF;
     }
 
     #programInterestLabel {
@@ -2326,7 +2484,7 @@
 
     .footer-links a:focus-visible,
     .footer-links .footer-link-btn:focus-visible {
-      outline: 3px solid var(--cobalt);
+      outline: 3px solid var(--focus-ring);
       outline-offset: 3px;
       border-radius: 4px;
     }
@@ -2400,21 +2558,28 @@
       font-weight: 700;
       font-size: 0.84rem;
       cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile);
     }
 
     .mini-ctrl:hover {
+      background: var(--bg-paper);
       transform: translate(-1px, -1px);
       box-shadow: 3px 3px 0px var(--ink);
     }
 
     .mini-ctrl:active {
-      transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0px var(--ink);
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .mini-ctrl.is-active {
       background: var(--yellow);
+      border-color: var(--ink);
+      box-shadow: inset 0 -2px 0 rgba(17, 17, 17, 0.2), var(--shadow-xs);
     }
 
     .bpm-ctrl-group {
@@ -2465,7 +2630,12 @@
       font-size: 0.8rem;
       color: var(--ink-soft);
       cursor: pointer;
-      transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+      transition:
+        background-color var(--dur-med) var(--ease-tactile),
+        color var(--dur-med) var(--ease-tactile),
+        border-color var(--dur-med) var(--ease-tactile),
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile);
       white-space: nowrap;
     }
 
@@ -2486,7 +2656,7 @@
     .audio-tips-dismiss:focus-visible,
     .mini-ctrl:focus-visible,
     .bpm-tier-btn:focus-visible {
-      outline: 3px solid var(--ink);
+      outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
     }
 
@@ -2505,16 +2675,27 @@
       color: var(--ink);
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.1s ease, background-color 0.1s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile);
     }
 
     .audio-tips-btn:hover {
       background: var(--yellow);
       transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .audio-tips-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .audio-tips-btn[aria-expanded="true"] {
       background: var(--yellow);
+      border-color: var(--ink);
+      box-shadow: inset 0 -2px 0 rgba(17, 17, 17, 0.2), var(--shadow-xs);
     }
 
     .audio-onboarding {
@@ -2722,15 +2903,26 @@
       color: var(--ink);
       cursor: pointer;
       box-shadow: var(--shadow-xs);
-      transition: transform 0.1s ease, background-color 0.1s ease;
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile);
     }
 
     .bpm-tier-btn:hover {
       transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .bpm-tier-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .bpm-tier-btn.is-active {
       background: var(--yellow);
+      border-color: var(--ink);
+      box-shadow: inset 0 -2px 0 rgba(17, 17, 17, 0.2), var(--shadow-xs);
     }
 
     .song-select {
@@ -3836,6 +4028,20 @@
       color: var(--ink);
       background: #FFFFFF;
       box-shadow: var(--shadow-xs);
+      transition:
+        transform var(--dur-fast) var(--ease-tactile),
+        box-shadow var(--dur-fast) var(--ease-tactile),
+        background-color var(--dur-med) var(--ease-tactile);
+    }
+
+    .analytics-notice-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .analytics-notice-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--ink);
     }
 
     .analytics-notice-btn--accept {
@@ -3848,13 +4054,74 @@
     }
 
     .analytics-notice-btn:focus-visible {
-      outline: 3px solid var(--cobalt);
+      outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
     }
 
     @media (max-width: 640px) {
       .container {
         padding: 0 16px;
+      }
+
+      .topbar {
+        padding: 10px 0;
+      }
+
+      .topbar-inner {
+        gap: 8px;
+      }
+
+      .brand-pill {
+        font-size: 1rem;
+        gap: 8px;
+        min-height: 44px;
+      }
+
+      .brand-mark {
+        width: 42px;
+        height: 35px;
+      }
+
+      .brand-mark-logo {
+        width: 22px;
+        height: 24px;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .star-badge {
+        flex: 1 1 100%;
+        min-height: 44px;
+        padding: 6px 12px;
+        font-size: 0.86rem;
+        justify-content: space-between;
+      }
+
+      .star-reset-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        margin: -6px -4px -6px auto;
+      }
+
+      .pill-toggle,
+      #bookWorkshopTopCta {
+        flex: 1 1 0;
+        min-height: 44px;
+        padding: 8px 10px;
+        font-size: 0.86rem;
+        justify-content: center;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .tutorial-explainer,
+      .conversion-strip {
+        scroll-margin-top: 176px;
       }
 
       .hero-grid,
@@ -3867,17 +4134,131 @@
         padding: 24px 18px;
       }
 
+      .hero h1 {
+        font-size: clamp(1.95rem, 8.2vw, 2.35rem);
+        line-height: 1.1;
+      }
+
+      .hero-highlight {
+        padding: 1px 9px;
+      }
+
       .hero-cta-row .btn-dpa-start,
       .hero-cta-row .btn-secondary {
         width: 100%;
       }
 
       .btn-dpa-start {
-        padding: 16px 20px;
+        min-height: 56px;
+        padding: 14px 16px;
+        font-size: 1.04rem;
+        line-height: 1.25;
+      }
+
+      .btn-secondary {
+        min-height: 48px;
+      }
+
+      .hero-shortcut-link {
+        display: inline-block;
+        padding: 6px 0;
+      }
+
+      .crew-stage {
+        padding: 18px 14px 16px;
+      }
+
+      .crew-row {
+        gap: 8px;
+      }
+
+      .crew-card-btn {
+        padding: 10px 4px;
       }
 
       .crew-char-img {
-        height: 108px;
+        height: 104px;
+      }
+
+      .section-head h2,
+      .impact-header h2,
+      .testimonial-card h2,
+      .parent-card h2,
+      .dancestash-final-card h2,
+      .conversion-strip h2 {
+        font-size: clamp(1.55rem, 6.8vw, 1.85rem);
+      }
+
+      .btn-shuffle-sketch {
+        width: 100%;
+        min-height: 50px;
+      }
+
+      .groove-art,
+      .promo-art {
+        height: 220px;
+      }
+
+      .groove-btn,
+      .promo-cta {
+        min-height: 48px;
+      }
+
+      .compliance-trigger {
+        min-height: 52px;
+        padding: 16px 18px;
+        font-size: 1.02rem;
+      }
+
+      .tutorial-bullets-box,
+      .parent-share-box {
+        padding: 18px 16px;
+      }
+
+      .tutorial-primary-cta,
+      .testimonial-cta,
+      .parent-share-btn,
+      .dancestash-final-btn {
+        width: 100%;
+        min-height: 50px;
+      }
+
+      .parent-share-actions,
+      .dancestash-final-cta-col {
+        width: 100%;
+      }
+
+      .impact-stat {
+        padding: 20px 16px;
+      }
+
+      .testimonial-body {
+        gap: 18px;
+        margin: 18px 0 22px;
+      }
+
+      .testimonial-portrait-wrap {
+        width: 84px;
+        height: 84px;
+      }
+
+      .dancestash-final-card {
+        gap: 18px;
+      }
+
+      .site-footer {
+        padding: 32px 0 36px;
+      }
+
+      .footer-links {
+        gap: 4px 16px;
+      }
+
+      .footer-links a,
+      .footer-links .footer-link-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
       }
 
       .analytics-notice {
@@ -3893,6 +4274,18 @@
       .analytics-notice-btn {
         min-height: 44px;
         padding: 8px 14px;
+      }
+    }
+
+    @media (max-width: 375px) {
+      .pill-toggle,
+      #bookWorkshopTopCta {
+        font-size: 0.8rem;
+        padding: 8px 6px;
+      }
+
+      .crew-char-img {
+        height: 94px;
       }
     }
   </style>
