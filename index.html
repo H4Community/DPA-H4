@@ -2000,9 +2000,9 @@
 
     .footer-inner {
       display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) auto;
       align-items: start;
-      gap: 20px 28px;
+      gap: 20px 32px;
     }
 
     .footer-title {
@@ -2082,6 +2082,22 @@
       outline: 3px solid var(--cobalt);
       outline-offset: 3px;
       border-radius: 4px;
+    }
+
+    .footer-partner {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      align-self: center;
+    }
+
+    .footer-partner-logo {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 86px;
+      object-fit: contain;
     }
 
     /* SMARTBOARD DPA MODAL */
@@ -3362,6 +3378,15 @@
         grid-template-columns: 1fr;
       }
 
+      .footer-partner {
+        justify-content: flex-start;
+        padding-top: 4px;
+      }
+
+      .footer-partner-logo {
+        max-height: 68px;
+      }
+
       .hero-grid,
       .player-stage {
         grid-template-columns: minmax(0, 1fr);
@@ -4290,6 +4315,10 @@
           <a href="https://goalquest.h4community.org" target="_blank" rel="noopener noreferrer">High School Goal Quest</a>
           <button type="button" class="footer-link-btn" id="analyticsSettingsBtn" aria-controls="analyticsNotice" aria-expanded="false" hidden>Privacy Preferences</button>
         </div>
+      </div>
+
+      <div class="footer-partner">
+        <img class="footer-partner-logo" src="images/ver-BKC-fullLogo.png" alt="Breaking Canada" width="2293" height="2137" loading="lazy" decoding="async" />
       </div>
     </div>
   </footer>
