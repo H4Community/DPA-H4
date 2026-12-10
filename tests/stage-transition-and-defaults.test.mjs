@@ -152,7 +152,7 @@ function createCdpClient(wsUrl) {
   };
 }
 
-test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100 BPM defaults in real Chrome", async (t) => {
+async function withStageBrowser(t, run) {
   const chromeBin = findChromeBinary();
   if (!chromeBin) {
     t.skip("Chrome/Edge binary not found");
@@ -217,6 +217,17 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
       fs.writeFileSync(path.join(FILMSTRIP_DIR, filename), Buffer.from(shot.data, "base64"));
     };
 
+    await run({ cdp, evalJs, waitForCondition, saveStageShot, srv });
+  } finally {
+    if (cdp) cdp.close();
+    chrome.kill();
+    srv.server.close();
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
+test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100 BPM defaults in real Chrome", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, saveStageShot, srv }) => {
     // -----------------------------------------------------------------------
     // 1. Homepage must NOT preload all 10 videos
     // -----------------------------------------------------------------------
@@ -454,10 +465,230 @@ test("Stage transitions avoid poster zoom flash and new DPA sessions restore 100
     assert.equal(secondSession.bpmText, "100 BPM");
     const valid100Ids = ["100-robot-factory-1", "100-robot-factory-2", "100-boom-bap-backpack", "100-sunday-sneakers"];
     assert.ok(valid100Ids.includes(secondSession.songVal), `Expected an eligible 100 BPM track, got ${secondSession.songVal}`);
-  } finally {
-    if (cdp) cdp.close();
-    chrome.kill();
-    srv.server.close();
-    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
-  }
-});
+  })
+);
+
+test("Presentation modes preserve live and paused playback, focus, and fullscreen fallback in real Chrome", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, srv }) => {
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: `
+      window.fullscreenRequests = 0;
+      Element.prototype.requestFullscreen = () => {
+        window.fullscreenRequests++;
+        return Promise.reject(new DOMException("Denied in test", "NotAllowedError"));
+      };
+      window.audioInstances = 0;
+      window.addedListeners = 0;
+      const nativeAddListener = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (...args) {
+        window.addedListeners++;
+        return nativeAddListener.apply(this, args);
+      };
+      window.Audio = new Proxy(window.Audio, {
+        construct(target, args) {
+          window.audioInstances++;
+          return Reflect.construct(target, args);
+        }
+      });
+    ` });
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"), "Player must initialize");
+
+    await evalJs(`
+      window.control = id => document.getElementById(id);
+      window.visible = id => control(id).getClientRects().length > 0;
+      window.sync = window.__h4DpaSync;
+      window.audio = sync.getAudioElement();
+      control("startRandomDpaBtn").click();
+      document.querySelector('[data-audio-mode="songs"]').click();
+      control("interval3x8Btn").click();
+      control("bpmUpBtn").click();
+    `);
+    assert.ok(await waitForCondition("audio.currentTime > .2 && !audio.paused && sync.getState().sessionSongStarted"));
+    await evalJs("audio.currentTime = sync.getSongFirstCountOneSec(sync.getCurrentSong()) + 1.1");
+    assert.ok(await waitForCondition("sync.getState().hasActiveBeat && !audio.seeking"));
+    const snapshotToggles = `(() => {
+      const tracks = () => ({ ...sync.getState(), paused: audio.paused, src: audio.currentSrc });
+      const player = control("playerModal"), projection = control("projectionModeBtn");
+      const expert = control("expertModeBtn"), stage = control("stageDancerWrap").firstElementChild;
+      const before = tracks(), listeners = addedListeners;
+      const steps = [];
+      for (let i = 0; i < 4; i++) {
+        projection.click();
+        expert.click();
+        steps.push({
+          projected: player.classList.contains("is-projection"),
+          expert: expert.getAttribute("aria-pressed"),
+          title: visible("playerMoveTitle"),
+          tracker: visible("eightCountGrid"),
+          timer: visible("totalTimerDisplay"),
+          controls: visible("playPauseBtn") && visible("nextMoveBtn") && visible("closeModalBtn"),
+          coach: visible("playerCoachCue"),
+          audioPanel: visible("musicBar"),
+          description: visible("playerMoveDesc"),
+          exitLabel: projection.textContent.includes("Exit Projection"),
+          switchingCount: visible("switchTimerDisplay")
+        });
+        projection.click();
+        expert.click();
+      }
+      return {
+        before, after: tracks(), steps,
+        sameMedia: stage === control("stageDancerWrap").firstElementChild && audio === sync.getAudioElement(),
+        audioInstances, listenersAdded: addedListeners - listeners, requests: fullscreenRequests,
+        restored: visible("playerCoachCue") && visible("playerMoveDesc"),
+        expertOff: expert.getAttribute("aria-pressed") === "false",
+      };
+    })()`;
+    assert.equal(await evalJs('control("expertModeBtn").getAttribute("aria-pressed")'), "false");
+
+    for (const paused of [false, true]) {
+      if (paused) await evalJs('control("playPauseBtn").click()');
+      const result = await evalJs(snapshotToggles);
+      const { before, after } = result;
+      // The media clock can advance naturally even within a synchronous JS task.
+      assert.ok(after.currentTime >= before.currentTime && after.currentTime - before.currentTime < .2);
+      assert.deepEqual({ ...after, currentTime: 0 }, { ...before, currentTime: 0 });
+      assert.equal(after.paused, paused);
+      assert.equal(after.audioMode, "songs");
+      assert.equal(after.currentBpm, 105);
+      assert.equal(after.countsPerMove, 3);
+      assert.equal(result.audioInstances, 1);
+      assert.equal(result.listenersAdded, 0);
+      assert.ok(result.sameMedia && result.restored && result.expertOff);
+      assert.equal(result.requests, paused ? 8 : 4);
+      for (const step of result.steps) {
+        assert.deepEqual(step, {
+          projected: true, expert: "true", title: true, tracker: true, timer: true, controls: true,
+          coach: false, audioPanel: false, description: false, exitLabel: true, switchingCount: false
+        });
+      }
+    }
+
+    const press = async (key, code, windowsVirtualKeyCode, modifiers = 0) => {
+      const event = { key, code, windowsVirtualKeyCode, modifiers };
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", ...event });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+    };
+    await evalJs('control("projectionModeBtn").click()');
+    assert.equal(await evalJs('visible("playerCoachCue") && !visible("playerMoveDesc") && !document.fullscreenElement'), true);
+    await press("Tab", "Tab", 9);
+    assert.equal(await evalJs("document.activeElement.id"), "playPauseBtn");
+    await press("Tab", "Tab", 9, 8);
+    assert.equal(await evalJs("document.activeElement.id"), "projectionModeBtn");
+    await press("Escape", "Escape", 27);
+    assert.equal(await evalJs('control("playerModal").classList.contains("is-open") && visible("musicBar") && document.activeElement.id === "projectionModeBtn"'), true);
+
+    // Simulate browser-owned fullscreen changes in a way that works under Chromium viewport emulation.
+    await evalJs(`
+      let fullscreenElement = null;
+      Object.defineProperty(document, "fullscreenElement", { get: () => fullscreenElement });
+      Element.prototype.requestFullscreen = function () {
+        fullscreenElement = this;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      };
+      document.exitFullscreen = () => {
+        fullscreenElement = null;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      };
+      control("projectionModeBtn").click();
+    `);
+    assert.equal(await evalJs('document.fullscreenElement === control("playerModal")'), true);
+    await evalJs("document.exitFullscreen()");
+    assert.equal(await evalJs('control("playerModal").classList.contains("is-projection")'), false);
+    assert.equal(await evalJs('control("playerModal").classList.contains("is-open") && audio.paused'), true);
+    await evalJs('control("playerModal").focus()');
+    await press(" ", "Space", 32);
+    assert.ok(await waitForCondition("!audio.paused && sync.getState().isPlaying"), "Space should resume playback");
+    const nextMove = await evalJs("sync.getState().nextGrooveId");
+    await press("n", "KeyN", 78);
+    assert.equal(await evalJs("sync.getState().currentGrooveId"), nextMove);
+    const songBefore = await evalJs("sync.getState().currentSongId");
+    await press("m", "KeyM", 77);
+    assert.notEqual(await evalJs("sync.getState().currentSongId"), songBefore);
+    await press("Escape", "Escape", 27);
+    assert.equal(await evalJs('!control("playerModal").classList.contains("is-open") && audio.paused'), true);
+  })
+);
+
+test("Projection fits the visible dancer and all essential controls at classroom and mobile sizes", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, srv }) => {
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"));
+    await evalJs(`
+      window.fullscreenRequests = 0;
+      Element.prototype.requestFullscreen = () => {
+        fullscreenRequests++;
+        return Promise.reject(new Error("Fullscreen denied"));
+      };
+      document.querySelector("#startRandomDpaBtn").click();
+    `);
+    assert.ok(await waitForCondition('Boolean(document.querySelector("#stageDancerWrap video.is-ready"))'));
+    await evalJs(`(async () => {
+      document.querySelector("#playPauseBtn").click();
+      const video = document.querySelector("#stageDancerWrap video");
+      await new Promise(resolve => {
+        video.addEventListener("seeked", resolve, { once: true });
+        video.currentTime = 1;
+      });
+    })()`);
+    // In the selected frame, detect the colored or dark pixels that form the dancer.
+    const frame = `(() => {
+      const video = document.querySelector("#stageDancerWrap video");
+      const canvas = document.createElement("canvas");
+      canvas.width = 180;
+      canvas.height = 320;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, 180, 320);
+      const pixels = ctx.getImageData(0, 0, 180, 320).data;
+      let left = 180, top = 320, right = 0, bottom = 0;
+      for (let y = 0; y < 320; y++) {
+        for (let x = 0; x < 180; x++) {
+          const i = (y * 180 + x) * 4;
+          const channels = [pixels[i], pixels[i + 1], pixels[i + 2]];
+          const max = Math.max(...channels);
+          if (max >= 203 && max - Math.min(...channels) <= 35) continue;
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          right = Math.max(right, x + 1);
+          bottom = Math.max(bottom, y + 1);
+        }
+      }
+      const rect = video.getBoundingClientRect();
+      const stage = document.querySelector("#stageDancerWrap").getBoundingClientRect();
+      const scale = Math.min(rect.width / 180, rect.height / 320);
+      const x = rect.x + (rect.width - scale * 180) / 2;
+      const y = rect.y + (rect.height - scale * 320) / 2;
+      const shell = document.querySelector(".player-shell");
+      const essential = ["projectionModeBtn", "expertModeBtn", "playPauseBtn", "nextMoveBtn",
+        "closeModalBtn", "playerMoveTitle", "eightCountGrid", "totalTimerDisplay"];
+      return {
+        dancerHeight: (bottom - top) * scale,
+        subjectFits: x + left * scale >= stage.left && x + right * scale <= stage.right &&
+          y + top * scale >= stage.top && y + bottom * scale <= stage.bottom,
+        noScroll: shell.scrollHeight <= shell.clientHeight + 1 && shell.scrollWidth <= shell.clientWidth + 1,
+        controlsFit: essential.every(id => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return r.width > 0 && r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+        })
+      };
+    })()`;
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    const standard = await evalJs(frame);
+    await evalJs('document.querySelector("#projectionModeBtn").click()');
+    const projected = await evalJs(frame);
+    assert.ok(projected.dancerHeight >= standard.dancerHeight * 2.8, "Rendered Bounce should be much larger");
+    assert.ok(projected.dancerHeight >= 768 * .65 && projected.dancerHeight <= 768 * .8);
+    for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [1024, 600], [844, 390], [390, 844], [320, 568]]) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width <= 820 });
+      const layout = await evalJs(frame);
+      assert.ok(layout.subjectFits && layout.noScroll && layout.controlsFit, `${width}×${height}: ${JSON.stringify(layout)}`);
+    }
+    await evalJs('document.querySelector("#projectionModeBtn").click(); document.querySelector("#projectionModeBtn").click()');
+    assert.equal(await evalJs("fullscreenRequests"), 1, "Mobile uses expanded layout without requesting browser fullscreen");
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await evalJs('document.querySelector("#projectionModeBtn").click(); Element.prototype.requestFullscreen = undefined; document.querySelector("#projectionModeBtn").click()');
+    assert.equal(await evalJs('document.querySelector("#playerModal").classList.contains("is-projection")'), true);
+  })
+);
