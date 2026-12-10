@@ -3191,6 +3191,16 @@
       background: #fbf5df;
     }
 
+    .player-session-controls:not(.presentation-toolbar) {
+      padding-inline-end: 132px;
+    }
+
+    .player-session-controls:not(.presentation-toolbar) #closeModalBtn {
+      position: absolute;
+      top: 5px;
+      right: 3px;
+    }
+
     .player-session-controls button {
       min-height: 44px;
       padding: 6px 12px;
@@ -5166,10 +5176,6 @@
             style="background: var(--cobalt);">
             ⏭ Switch Move Now
           </button>
-          <button type="button" class="mini-ctrl" id="closeModalBtn" style="background: var(--coral); color: var(--ink);">
-            <span class="standard-close-label">✕ Close (Esc)</span>
-            <span class="projection-close-label">✕<span class="presentation-close-text"> Close Session</span></span>
-          </button>
           <button type="button" class="mini-ctrl presentation-btn" id="expertModeBtn" aria-pressed="false"
             title="Know the moves? Just dance.">Expert Mode</button>
         </div>
@@ -5182,6 +5188,10 @@
             <span id="projectionModeLabel">Projection Mode</span>
           </button>
         <div class="presentation-navigation" id="presentationNavigation" hidden></div>
+          <button type="button" class="mini-ctrl" id="closeModalBtn" style="background: var(--coral); color: var(--ink);">
+            <span class="standard-close-label">✕ Close (Esc)</span>
+            <span class="projection-close-label">✕<span class="presentation-close-text"> Close Session</span></span>
+          </button>
       </div>
 
       <dialog class="restart-confirm-dialog" id="restartConfirmDialog"
@@ -8226,7 +8236,6 @@
         if (playerToolbar.classList.contains("presentation-toolbar") === presenting) return;
 
         const music = document.getElementById("presentationMusic");
-        const session = document.getElementById("presentationSession");
         const navigation = document.getElementById("presentationNavigation");
         const bpmTierGroup = document.getElementById("bpmTierGroup");
         playerToolbar.classList.toggle("presentation-toolbar", presenting);
@@ -8241,7 +8250,7 @@
           audioTipsToggleBtn.parentElement.append(bpmControls);
           musicStatusNote.before(bpmTierGroup);
           musicBar.append(songControlsWrap);
-          session.insertBefore(closeModalBtn, expertModeBtn);
+          navigation.after(closeModalBtn);
           navigation.before(projectionModeBtn);
           closeModalBtn.removeAttribute("aria-label");
           requestAnimationFrame(alignAudioTipArrows);
