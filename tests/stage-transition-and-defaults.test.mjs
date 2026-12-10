@@ -718,6 +718,8 @@ test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserv
     })`);
     assert.equal(initial.title, "THE BOUNCE");
     assert.ok(initial.panelsHidden && initial.toolbar);
+    assert.equal(await evalJs(`getComputedStyle(document.querySelector(".player-session-controls")).backgroundColor`),
+      "rgba(0, 0, 0, 0)", "The full-viewport control layer must not paint over the dancer or title.");
     assert.ok(await waitForCondition("!toolbarVisible()", 5000), "Controls should hide after three idle seconds");
     const afterIdle = await evalJs("playerState()");
     assert.ok(afterIdle.totalSecondsLeft < initial.state.totalSecondsLeft);
