@@ -3389,7 +3389,6 @@
     .player-modal:is(.is-expert, .is-projection) :is(#playerMoveNumber, #playerMoveDesc, #stageEnergyCallout,
       .audio-onboarding, .audio-tips-btn, .player-footer-controls, .dance-party-badge, #upNextBanner:not(.is-complete)),
     .player-modal.is-expert #playerCoachCue,
-    .player-modal.is-expert .music-bar.is-own-mode .music-status-note,
     .player-modal.is-projection :is(.player-header, .music-bar, #restartSessionBtn, #switchTimerDisplay) {
       display: none;
     }
@@ -3461,7 +3460,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .player-modal.is-projection .stage-dancer-wrap {
+    .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap {
       width: 100%;
       height: 100%;
       max-width: none;
@@ -3469,11 +3468,11 @@
       container-type: size;
     }
 
-    .player-modal.is-projection .stage-dancer-wrap::after {
+    .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap::after {
       display: none;
     }
 
-    .player-modal.is-projection .stage-dancer-wrap .move-video {
+    .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap .move-video {
       position: absolute;
       inset: 0;
       transform: none;
@@ -3482,9 +3481,9 @@
     /* Subject bounds are the union of the dancer's positions across each 9:16 clip.
        Fit that area in both axes with room around it. Only empty margins are clipped. */
     @supports (width: 1cqw) {
-      .player-modal.is-projection .stage-dancer-wrap .move-video {
+      .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap .move-video {
         inset: 50% auto auto 50%;
-        width: min(calc(90cqw / var(--subject-width, 1)), calc(84cqh * .5625 / var(--subject-height, 1)));
+        width: min(calc(90cqw / var(--subject-width, 1)), calc(var(--subject-fit-height, 84cqh) * .5625 / var(--subject-height, 1)));
         height: auto;
         aspect-ratio: 9 / 16;
         transform: translate(var(--subject-x, -50%), var(--subject-y, -50%));
@@ -3589,27 +3588,27 @@
       --subject-y: -49.7%;
     }
 
-    .is-projection .stage-dancer-wrap .move-fallback {
+    .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap .move-fallback {
       justify-content: center;
       padding: 0;
     }
 
-    .is-projection .stage-dancer-wrap .groove-char-img {
+    .player-modal:is(.is-projection, .is-expert) .stage-dancer-wrap .groove-char-img {
       height: 90%;
       max-width: 86%;
     }
 
-    .is-projection .dance-party-stage,
-    .is-projection .dance-party-media {
+    .player-modal:is(.is-projection, .is-expert) .dance-party-stage,
+    .player-modal:is(.is-projection, .is-expert) .dance-party-media {
       padding: 0;
     }
 
-    .is-projection .dance-party-video {
+    .player-modal:is(.is-projection, .is-expert) .dance-party-video {
       width: 100%;
       height: 100%;
     }
 
-    .is-projection .dance-party-dancer {
+    .player-modal:is(.is-projection, .is-expert) .dance-party-dancer {
       max-height: 85%;
     }
 
@@ -3710,6 +3709,124 @@
       .player-modal.is-projection .player-shell {
         grid-template-rows: auto minmax(240px, 1fr);
       }
+    }
+
+    /* Expert Mode uses the same stage and keeps session controls off the layout grid. */
+    .player-modal.is-expert {
+      --subject-fit-height: 91cqh;
+    }
+
+    .player-modal.is-expert:not(.is-projection) {
+      background: var(--ink);
+    }
+
+    .player-modal.is-expert .player-shell {
+      display: block;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fdfdfd;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .player-modal.is-expert.is-projection .player-shell {
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .player-modal.is-expert .player-stage {
+      --expert-stage-bg: color-mix(in srgb, var(--expert-move-color, white) 7%, #fdfdfd);
+      grid-template: clamp(3.5rem, 9.5vh, 6.25rem) minmax(0, 1fr) / minmax(0, 1fr);
+      align-items: stretch;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      gap: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fdfdfd;
+      background: var(--expert-stage-bg);
+      box-shadow: none;
+    }
+
+    .player-modal.is-expert .player-stage.is-dance-party {
+      --expert-stage-bg: var(--yellow);
+    }
+
+    .player-modal.is-expert .stage-visual {
+      grid-row: 2;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fdfdfd !important;
+      background: var(--expert-stage-bg) !important;
+      box-shadow: none;
+    }
+
+    .player-modal.is-expert .stage-dancer-wrap .move-video {
+      mix-blend-mode: multiply;
+    }
+
+    .player-modal.is-expert .stage-info {
+      grid-row: 1;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      text-align: center;
+    }
+
+    .player-modal.is-expert .stage-info h3 {
+      margin: 0;
+      font-size: clamp(1.55rem, min(4.5vw, 5.6vh), 4rem);
+      line-height: 1.03;
+      overflow-wrap: anywhere;
+    }
+
+    .player-modal.is-expert :is(.player-header, .music-bar, #totalTimerDisplay, #switchTimerDisplay,
+      .eight-count-label, .eight-count-grid) {
+      display: none;
+    }
+
+    .player-modal.is-expert #upNextBanner.is-complete {
+      position: absolute;
+      z-index: 1;
+      inset-inline: max(12px, 5%);
+      top: clamp(3.5rem, 9.5vh, 6.25rem);
+      width: fit-content;
+      margin: 0 auto;
+    }
+
+    .player-modal.is-expert .confetti-layer {
+      z-index: 2;
+    }
+
+    .player-modal.is-expert .player-session-controls {
+      position: absolute;
+      inset: auto max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+      width: fit-content;
+      max-width: calc(100% - 16px);
+      margin: 0 auto;
+      justify-content: center;
+      padding: 4px;
+      background: transparent;
+    }
+
+    .player-modal.is-expert #projectionModeBtn {
+      margin-inline-start: 0;
+    }
+
+    .player-modal.is-expert.expert-controls-idle:has(.player-stage.is-playing) .player-session-controls:not(:focus-within) {
+      opacity: 0;
+      pointer-events: none;
     }
 
     /* Confetti Overlay */
@@ -5806,6 +5923,7 @@
       const projectionModeLabel = document.getElementById("projectionModeLabel");
       const expertModeBtn = document.getElementById("expertModeBtn");
       const EXPERT_MODE_KEY = "h4_dpa_expert_mode";
+      let expertControlsTimer;
       let playerWasFullscreen = false;
       const playerStage = document.getElementById("playerStage");
       const stageVisual = document.getElementById("stageVisual");
@@ -6516,6 +6634,15 @@
         }
       }
 
+      function renderPlayerMoveTitle(g) {
+        if (currentIntervalType === DANCE_PARTY_ID) {
+          playerMoveTitle.textContent = "DANCE PARTY!";
+          return;
+        }
+        const name = `${isVocabularyPracticeMode() ? "" : "THE "}${g.name.toUpperCase()}`;
+        playerMoveTitle.textContent = playerModal.classList.contains("is-expert") ? name : `${g.num} · ${name}`;
+      }
+
       function renderCurrentGroove(isSwitchAccent = false) {
         const g = getActivePracticeMove();
         const nextG = GROOVES[nextGrooveIdx];
@@ -6523,12 +6650,13 @@
         const isVocabPractice = isVocabularyPracticeMode();
 
         playerStage.classList.toggle("is-dance-party", isDanceParty);
+        playerStage.style.setProperty("--expert-move-color", g?.color || "var(--yellow)");
+        renderPlayerMoveTitle(g);
 
         if (isDanceParty) {
           stageVisual.style.backgroundColor = "#FDE047";
           mountStageMedia(null);
           playerMoveNumber.textContent = "WILD CARD · CREATIVE MOVEMENT";
-          playerMoveTitle.textContent = "DANCE PARTY!";
           playerMoveDesc.textContent =
             "YOUR MOVE. YOUR STYLE. Make up your own move or mix together the moves you've learned! Move safely in your own space.";
           renderCoachCue();
@@ -6538,10 +6666,8 @@
           mountStageMedia(g);
           if (isVocabPractice) {
             playerMoveNumber.textContent = `DANCE VOCABULARY ${g.num} OF ${DANCE_VOCABULARY.length} · ${g.tag.toUpperCase()}`;
-            playerMoveTitle.textContent = `${g.num} · ${g.name.toUpperCase()}`;
           } else {
             playerMoveNumber.textContent = `TECHNIQUE ${g.num} OF 10 · ${g.tag.toUpperCase()}`;
-            playerMoveTitle.textContent = `${g.num} · THE ${g.name.toUpperCase()}`;
           }
           playerMoveDesc.textContent = g.shortDesc;
           renderCoachCue();
@@ -7598,7 +7724,9 @@
           .forEach((element) => { element.inert = true; });
         const shell = playerModal.querySelector(".player-shell");
         if (shell) shell.scrollTop = 0;
-        playPauseBtn.focus?.({ preventScroll: true });
+        const initialFocus = playerModal.classList.contains("is-expert") ? playerModal : playPauseBtn;
+        initialFocus.focus?.({ preventScroll: true });
+        revealExpertControls();
         syncVideoMotion();
         startLoops(true, true);
         if (isStandardFiveMinRandomSession() && isPlaying) {
@@ -7607,6 +7735,7 @@
       }
 
       function closePlayer() {
+        clearTimeout(expertControlsTimer);
         leaveProjectionMode(false);
         wasPlayingBeforeRestartConfirm = false;
         if (restartConfirmDialog && restartConfirmDialog.open && typeof restartConfirmDialog.close === "function") {
@@ -7759,9 +7888,26 @@
 
       document.getElementById("closeModalBtn").addEventListener("click", closePlayer);
 
+      function revealExpertControls() {
+        if (!playerModal.classList.contains("is-open") || !playerModal.classList.contains("is-expert")) return;
+        playerModal.classList.remove("expert-controls-idle");
+        clearTimeout(expertControlsTimer);
+        expertControlsTimer = setTimeout(() => {
+          playerModal.classList.add("expert-controls-idle");
+        }, 3000);
+      }
+
       function setExpertMode(enabled) {
+        clearTimeout(expertControlsTimer);
         playerModal.classList.toggle("is-expert", enabled);
         expertModeBtn?.setAttribute("aria-pressed", String(enabled));
+        if (!playerModal.classList.contains("is-open")) return;
+        renderPlayerMoveTitle(getActivePracticeMove());
+        revealExpertControls();
+      }
+
+      for (const event of ["pointermove", "pointerdown", "focusin"]) {
+        playerModal.addEventListener(event, revealExpertControls);
       }
 
       function isProjectionMode() {
@@ -7811,7 +7957,13 @@
       });
 
       playerModal.addEventListener("click", (e) => {
-        if (e.target === playerModal && !isProjectionMode()) closePlayer();
+        const expert = playerModal.classList.contains("is-expert");
+        if (e.target === playerModal && !isProjectionMode() && !expert) closePlayer();
+        if (expert && e.detail > 0 && playerModal.classList.contains("is-open") &&
+          e.target.closest?.(".player-session-controls button")) {
+          // Pointer users return to the stage; keyboard activation keeps button focus.
+          playerModal.focus({ preventScroll: true });
+        }
       });
 
       function setAudioMode(nextMode) {
@@ -7967,12 +8119,14 @@
       document.addEventListener("keydown", (e) => {
         if (!playerModal.classList.contains("is-open")) return;
         if (restartConfirmDialog && restartConfirmDialog.open) return;
+        revealExpertControls();
         if (e.key === "Tab") {
           const controls = [...playerModal.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)")]
             .filter((control) => control.getClientRects().length > 0);
           const first = controls[0];
           const last = controls.at(-1);
-          if (first && ((e.shiftKey && document.activeElement === first) ||
+          const expertStageFocused = document.activeElement === playerModal && playerModal.classList.contains("is-expert");
+          if (first && (expertStageFocused || (e.shiftKey && document.activeElement === first) ||
                        (!e.shiftKey && document.activeElement === last))) {
             e.preventDefault();
             (e.shiftKey ? last : first).focus();
