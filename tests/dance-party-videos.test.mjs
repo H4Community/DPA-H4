@@ -380,6 +380,35 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
         `${activeSrc} aspect ratio must be preserved (natural ${info.naturalAspect}, rendered ${info.renderedAspect})`
       );
 
+      if (idx === 0) {
+        // Both presentation settings leave the live wildcard and its silent media running in place.
+        const presentation = await evalJs(`(() => {
+          const player = document.getElementById("playerModal");
+          const stage = document.getElementById("stageDancerWrap");
+          const video = stage.querySelector(".dance-party-video");
+          const projection = document.getElementById("projectionModeBtn");
+          const expert = document.getElementById("expertModeBtn");
+          const before = window.__h4DpaSync.getState();
+          projection.click();
+          expert.click();
+          const after = window.__h4DpaSync.getState();
+          const result = {
+            sameState: JSON.stringify(before) === JSON.stringify(after),
+            projected: player.classList.contains("is-projection"),
+            silentVideo: stage.querySelector(".dance-party-video") === video && video.muted && !video.paused,
+            unclipped: getComputedStyle(video).objectFit === "contain" && getComputedStyle(video).transform === "none",
+            titleAndCounter: document.getElementById("playerMoveTitle").getClientRects().length > 0 &&
+              document.getElementById("eightCountGrid").getClientRects().length > 0,
+          };
+          expert.click();
+          projection.click();
+          return result;
+        })()`);
+        assert.deepEqual(presentation, {
+          sameState: true, projected: true, silentVideo: true, unclipped: true, titleAndCounter: true
+        });
+      }
+
       // Verify transparent pixels in the rendered video frame via offscreen 2D canvas readback
       const alphaCheck = await evalJs(`(() => {
         const v = document.querySelector("#stageDancerWrap video.dance-party-video");
@@ -423,7 +452,11 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
             v.currentTime = Math.max(0, v.duration - 0.35);
           }
         })()`);
-        await new Promise((r) => setTimeout(r, 750));
+        const wrapped = await waitForCondition(`(() => {
+          const v = document.querySelector("#stageDancerWrap video.dance-party-video");
+          return !!v && !v.seeking && !v.paused && v.currentTime < 1.5;
+        })()`, 3500);
+        assert.ok(wrapped, `${activeSrc} must wrap back near the start after the seek`);
         const afterLoop = await inspectDancePartyVideo();
         assert.equal(afterLoop.paused, false, `${activeSrc} must keep playing after crossing loop boundary`);
         assert.equal(afterLoop.ended, false, `${activeSrc} must not enter ended state`);
