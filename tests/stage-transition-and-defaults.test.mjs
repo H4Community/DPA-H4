@@ -573,7 +573,7 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
     assert.equal(await evalJs(`visible("playerCoachCue") && visible("eightCountGrid") && visible("totalTimerDisplay") &&
       !visible("playerMoveDesc") && !document.fullscreenElement`), true);
     await press("Tab", "Tab", 9);
-    assert.equal(await evalJs("document.activeElement.id"), "playPauseBtn");
+    assert.equal(await evalJs("document.activeElement.id"), "closeModalBtn");
     await press("Tab", "Tab", 9, 8);
     assert.equal(await evalJs("document.activeElement.id"), "projectionModeBtn");
     await press("Escape", "Escape", 27);
@@ -700,7 +700,7 @@ test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserv
     assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"));
     await evalJs(`
       window.expertControl = id => document.getElementById(id);
-      window.toolbar = document.querySelector(".player-session-controls");
+      window.toolbar = document.querySelector(".presentation-session");
       window.playerState = () => window.__h4DpaSync.getState();
       window.toolbarVisible = () => getComputedStyle(toolbar).opacity === "1";
       window.dancerRect = () => expertControl("stageDancerWrap").getBoundingClientRect().toJSON();
@@ -735,6 +735,8 @@ test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserv
     }
     assert.ok(await waitForCondition("!toolbarVisible()", 5000));
     await key("Tab", "Tab", 9);
+    assert.equal(await evalJs("document.activeElement.dataset.audioMode"), "songs");
+    for (let i = 0; i < 4; i++) await key("Tab", "Tab", 9);
     assert.equal(await evalJs("document.activeElement.id"), "restartSessionBtn");
     assert.ok(await waitForCondition('expertControl("playerModal").classList.contains("expert-controls-idle")', 5000));
     assert.equal(await evalJs("toolbarVisible()"), true, "Keyboard-focused controls must stay visible");
@@ -764,5 +766,102 @@ test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserv
     assert.equal(await evalJs("playerState().stars"), originalStars + 1);
     assert.equal(await evalJs(`toolbarVisible() && expertControl("upNextBanner").getClientRects().length > 0 &&
       expertControl("upNextBanner").textContent.includes("Classroom Star")`), true);
+  })
+);
+
+test("Presentation audio stays shared and accessible through active, paused, and idle sessions", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, srv }) => {
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"));
+    await evalJs(`
+      Element.prototype.requestFullscreen = undefined;
+      window.audioButton = mode => document.querySelector('[data-audio-mode="' + mode + '"]');
+      window.audioState = window.__h4DpaSync.getState;
+      window.sessionAudio = window.__h4DpaSync.getAudioElement();
+      window.control = id => document.getElementById(id);
+      window.visible = element => element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== "hidden";
+      control("startRandomDpaBtn").click();
+      control("projectionModeBtn").click();
+    `);
+    const startingState = await evalJs("audioState()");
+    const modes = ["songs", "beat", "own"];
+    for (const expert of [false, true]) {
+      if (expert) await evalJs('control("expertModeBtn").click()');
+      for (const mode of modes) {
+        assert.equal(await evalJs(`visible(audioButton("${mode}"))`), true);
+        await evalJs(`audioButton("${mode}").click()`);
+        assert.equal(await evalJs("audioState().audioMode"), mode);
+        assert.deepEqual(await evalJs(`[...document.querySelectorAll(".audio-mode-btn:is(.is-active,[aria-pressed=true])")]
+          .map(button => button.dataset.audioMode)`), [mode]);
+        const playing = mode === "songs"
+          ? "!sessionAudio.paused && sessionAudio.currentTime > .15"
+          : "sessionAudio.paused && audioState().hasActiveBeat";
+        assert.ok(await waitForCondition(playing), mode);
+      }
+    }
+    const afterSwitches = await evalJs("audioState()");
+    assert.equal(afterSwitches.currentGrooveId, startingState.currentGrooveId);
+    assert.equal(afterSwitches.nextGrooveId, startingState.nextGrooveId);
+    assert.ok(afterSwitches.totalSecondsLeft <= startingState.totalSecondsLeft);
+    await evalJs('control("playerModal").focus()');
+    assert.ok(await waitForCondition(`getComputedStyle(document.querySelector(".presentation-session")).opacity === "0"`));
+    assert.equal(await evalJs(`["songs","beat","own"].every(mode => visible(audioButton(mode)) &&
+      getComputedStyle(audioButton(mode).closest(".presentation-music")).opacity === "1") &&
+      visible(control("projectionModeBtn")) && visible(control("closeModalBtn")) &&
+      !visible(control("eightCountGrid")) && !visible(control("totalTimerDisplay"))`), true);
+
+    await evalJs('control("playPauseBtn").click()');
+    const pausedTime = await evalJs("audioState().totalSecondsLeft");
+    for (const mode of modes) {
+      await evalJs(`audioButton("${mode}").click()`);
+      assert.equal(await evalJs(`audioState().audioMode === "${mode}" && !audioState().isPlaying && sessionAudio.paused &&
+        audioState().totalSecondsLeft === ${pausedTime}`), true);
+    }
+    await evalJs(`
+      audioButton("songs").click();
+      control("displayAudioSettingsBtn").click();
+    `);
+    assert.equal(await evalJs(`visible(control("songSelect")) && visible(control("bpmTierGroup")) &&
+      visible(control("bpmUpBtn")) && control("displayAudioSettingsBtn").getAttribute("aria-expanded") === "true"`), true);
+    const firstSong = await evalJs("audioState().currentSongId");
+    await evalJs('control("nextSongBtn").click()');
+    assert.notEqual(await evalJs("audioState().currentSongId"), firstSong);
+    const firstBpm = await evalJs("audioState().currentBpm");
+    await evalJs('control("bpmUpBtn").click()');
+    assert.equal(await evalJs("audioState().currentBpm"), firstBpm + 5);
+    await evalJs('audioButton("own").click()');
+    assert.equal(await evalJs('!visible(control("songSelect")) && !visible(control("bpmTierGroup")) && visible(control("tapBpmBtn"))'), true);
+
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+    await evalJs('audioButton("songs").click()');
+    assert.equal(await evalJs(`(() => {
+      const panel = control("presentationSettings").getBoundingClientRect();
+      const dancer = control("stageDancerWrap").getBoundingClientRect();
+      const shell = document.querySelector(".player-shell");
+      return panel.right <= innerWidth && panel.bottom <= dancer.top && dancer.height > 30 &&
+        shell.scrollWidth <= shell.clientWidth + 1;
+    })()`), true);
+    await evalJs('audioButton("own").click()');
+
+    const escape = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 };
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", ...escape });
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...escape });
+    assert.equal(await evalJs('control("presentationSettings").hidden && control("playerModal").classList.contains("is-projection")'), true);
+    await evalJs('control("projectionModeBtn").click()');
+    assert.equal(await evalJs(`!control("playerModal").classList.contains("is-projection") &&
+      control("playerModal").classList.contains("is-expert") && visible(audioButton("own")) &&
+      audioButton("own").getAttribute("aria-pressed") === "true"`), true);
+    for (const mode of modes) {
+      await evalJs(`audioButton("${mode}").click()`);
+      assert.equal(await evalJs(`audioState().audioMode === "${mode}" && sessionAudio.paused`), true);
+    }
+    await evalJs('control("expertModeBtn").click()');
+    assert.equal(await evalJs(`Boolean(control("audioModeGroup").closest(".player-header")) &&
+      document.querySelectorAll(".audio-mode-group").length === 1 &&
+      control("musicBar").contains(control("songSelect")) && audioState().totalSecondsLeft === ${pausedTime} &&
+      audioState().audioMode === "own" && sessionAudio === window.__h4DpaSync.getAudioElement()`), true);
+    await evalJs('control("closeModalBtn").click()');
+    assert.equal(await evalJs('!control("playerModal").classList.contains("is-open") && sessionAudio.paused'), true);
   })
 );
