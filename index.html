@@ -3420,11 +3420,6 @@
       position: static;
       order: 0;
       margin: 0;
-      padding: 0 3px 3px;
-    }
-
-    .is-projection #projectionModeBtn {
-      margin-inline-start: auto;
     }
 
     .player-modal.is-projection .player-stage {
@@ -3661,10 +3656,6 @@
     }
 
     @media (max-width: 650px) and (orientation: portrait) {
-      .is-projection #projectionModeBtn {
-        margin-inline-start: 0;
-      }
-
       .player-modal.is-projection .player-stage {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) auto;
@@ -3683,24 +3674,6 @@
 
       .is-projection .stage-cue {
         margin-top: 0;
-      }
-    }
-
-    @media (max-width: 520px) {
-      .is-projection .player-session-controls {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
-
-      .is-projection .player-session-controls button {
-        grid-column: span 2;
-        padding-inline: 4px;
-        line-height: 1.2;
-        white-space: normal;
-      }
-
-      .is-projection :is(#expertModeBtn, #projectionModeBtn) {
-        grid-column: span 3;
       }
     }
 
@@ -3808,25 +3781,354 @@
       z-index: 2;
     }
 
-    .player-modal.is-expert .player-session-controls {
-      position: absolute;
-      inset: auto max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
-        max(8px, env(safe-area-inset-left));
-      width: fit-content;
-      max-width: calc(100% - 16px);
-      margin: 0 auto;
-      justify-content: center;
-      padding: 4px;
-      background: transparent;
+    .presentation-session {
+      display: contents;
     }
 
-    .player-modal.is-expert #projectionModeBtn {
+    .presentation-toolbar :is(.presentation-music, .presentation-session, .presentation-navigation) {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .presentation-toolbar .presentation-session {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .presentation-toolbar .presentation-navigation {
+      justify-content: flex-end;
+    }
+
+    .presentation-toolbar .presentation-music {
+      grid-area: music;
+    }
+
+    .presentation-toolbar .presentation-session {
+      grid-area: session;
+    }
+
+    .presentation-toolbar .presentation-navigation {
+      grid-area: navigation;
+    }
+
+    .presentation-toolbar .presentation-settings {
+      grid-area: settings;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 10px;
+      padding: 6px;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: #FFFDF7;
+    }
+
+    .presentation-toolbar [hidden] {
+      display: none;
+    }
+
+    .presentation-toolbar:not(:has([data-audio-mode="songs"].is-active)) #bpmTierGroup {
+      display: none;
+    }
+
+    .presentation-toolbar .presentation-settings .song-select {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .presentation-toolbar .presentation-settings button {
+      min-height: 34px;
+      padding: 4px 8px;
+      font-size: .8rem;
+    }
+
+    .presentation-toolbar .presentation-settings .bpm-ctrl-group {
+      flex-wrap: wrap;
+    }
+
+    .presentation-settings .music-bar-right {
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    .presentation-settings .music-vol-slider {
+      width: 48px;
+    }
+
+    .is-projection:not(.is-expert) .player-shell:has(.presentation-settings:not([hidden])) .stage-info {
+      justify-content: flex-start;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .player-modal:is(.is-projection, .is-expert) .presentation-toolbar {
+      display: grid;
+      grid-template:
+        "music session navigation" auto
+        "settings settings settings" auto / auto minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0 8px;
+      padding: 0 3px 3px;
+    }
+
+    .is-projection:not(.is-expert) .presentation-toolbar .presentation-session {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-self: center;
+      width: min(100%, 460px);
+    }
+
+    .is-projection:not(.is-expert) .presentation-toolbar .presentation-session > button {
+      padding: 3px 5px;
+      line-height: 1.1;
+      white-space: normal;
+    }
+
+    .presentation-toolbar #projectionModeBtn {
       margin-inline-start: 0;
     }
 
-    .player-modal.is-expert.expert-controls-idle:has(.player-stage.is-playing) .player-session-controls:not(:focus-within) {
+    .presentation-toolbar .standard-close-label {
+      display: none;
+    }
+
+    .presentation-toolbar .projection-close-label {
+      display: inline;
+    }
+
+    .presentation-toolbar .presentation-settings:not([hidden]) {
+      margin-top: 8px;
+    }
+
+    .presentation-toolbar :is(.presentation-session, .presentation-navigation, .presentation-music) > button {
+      min-height: 44px;
+      padding-inline: 9px;
+      font-size: .83rem;
+      white-space: nowrap;
+    }
+
+    .presentation-toolbar .audio-mode-group {
+      gap: 2px;
+      padding: 2px;
+      flex-wrap: nowrap;
+    }
+
+    .presentation-toolbar .audio-mode-btn {
+      min-height: 34px;
+      padding: 3px 7px;
+      font-size: .8rem;
+    }
+
+    .presentation-toolbar #displayAudioSettingsBtn {
+      padding-inline: 8px;
+    }
+
+    .presentation-toolbar #displayAudioSettingsBtn[aria-expanded="true"] {
+      background: var(--yellow);
+    }
+
+    .presentation-toolbar .settings-icon {
+      display: block;
+      flex: none;
+    }
+
+    .exit-fullscreen-icon,
+    .is-projection .presentation-toolbar .enter-fullscreen-icon {
+      display: none;
+    }
+
+    .is-projection .presentation-toolbar .exit-fullscreen-icon {
+      display: block;
+    }
+
+    .player-modal.is-expert .presentation-toolbar {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      max-width: none;
+      grid-template:
+        "music . navigation" auto
+        "settings settings settings" auto
+        ". . ." minmax(0, 1fr)
+        "session session session" auto / auto minmax(0, 1fr) auto;
+      padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .player-modal.is-expert .presentation-toolbar > * {
+      pointer-events: auto;
+    }
+
+    .player-modal.is-expert.expert-controls-idle:has(.player-stage.is-playing)
+      .presentation-session:not(:focus-within) {
       opacity: 0;
       pointer-events: none;
+    }
+
+    .player-modal.is-expert .stage-info {
+      padding-inline: min(37%, 23rem);
+      container-type: inline-size;
+    }
+
+    .player-modal.is-expert .stage-info h3 {
+      font-size: clamp(1rem, min(3.4vw, 4.35vh), 3.4rem);
+      font-size: clamp(1rem, min(11cqw, 4.25vh), 3.4rem);
+    }
+
+    /* Reserve room for settings only while the teacher has the panel open. */
+    .player-modal.is-expert .player-shell:has(.presentation-settings:not([hidden])) {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .player-modal.is-expert .presentation-toolbar:has(.presentation-settings:not([hidden])) {
+      position: static;
+      grid-template:
+        "music . navigation" auto
+        "settings settings settings" auto / auto minmax(0, 1fr) auto;
+    }
+
+    .player-modal.is-expert .presentation-toolbar:has(.presentation-settings:not([hidden])) .presentation-session {
+      position: absolute;
+      grid-area: auto;
+      inset: auto 8px 8px;
+    }
+
+    .player-modal.is-expert .player-shell:has(.presentation-settings:not([hidden])) .player-stage {
+      grid-template-rows: clamp(3.25rem, 8vh, 5rem) minmax(0, 1fr);
+    }
+
+    .player-modal.is-expert .player-shell:has(.presentation-settings:not([hidden])) .stage-info {
+      padding-inline: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .presentation-toolbar :is(.presentation-session, .presentation-navigation, .presentation-music) > button {
+        padding-inline: 7px;
+        font-size: .8rem;
+      }
+    }
+
+    @media (max-width: 1000px) {
+      .presentation-toolbar :is(.presentation-close-text, .audio-mode-icon) {
+        display: none;
+      }
+
+      .player-modal.is-expert .stage-info {
+        padding-inline: min(43%, 20rem);
+      }
+    }
+
+    @media (max-width: 780px) {
+      .presentation-settings .music-bar-right {
+        width: 100%;
+      }
+
+      .presentation-settings .song-select {
+        flex: 1;
+      }
+
+      .presentation-settings .bpm-tier-description {
+        display: none;
+      }
+
+      .player-modal.is-projection:not(.is-expert) .presentation-toolbar {
+        grid-template:
+          "music navigation" auto
+          "session session" auto
+          "settings settings" auto / minmax(0, 1fr) auto;
+        row-gap: 6px;
+      }
+
+      .player-modal.is-expert .presentation-toolbar {
+        padding-top: max(5px, env(safe-area-inset-top));
+      }
+
+      .is-expert .presentation-toolbar :is(.presentation-music, .presentation-navigation) > button {
+        min-height: 40px;
+      }
+
+      .is-expert .presentation-toolbar .audio-mode-btn {
+        min-height: 30px;
+      }
+
+      .player-modal.is-expert .player-stage {
+        grid-template-rows: clamp(4.625rem, 9.5vh, 6.25rem) minmax(0, 1fr);
+      }
+
+      .player-modal.is-expert .stage-info {
+        align-items: end;
+        padding: 0 8px 4px;
+      }
+
+      .player-modal.is-expert .stage-info h3 {
+        font-size: clamp(1rem, 4.9vw, 1.5rem);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .presentation-toolbar #projectionModeLabel {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .presentation-toolbar :is(#projectionModeBtn, #closeModalBtn, #displayAudioSettingsBtn) {
+        min-width: 36px;
+      }
+
+      .player-modal:is(.is-projection, .is-expert) .presentation-toolbar {
+        column-gap: 4px;
+        padding-inline: 2px;
+      }
+
+      .presentation-toolbar :is(.presentation-music, .presentation-navigation, .presentation-session) {
+        gap: 4px;
+      }
+
+      .presentation-toolbar .audio-mode-btn {
+        padding-inline: 4px;
+        font-size: .72rem;
+      }
+
+      .presentation-toolbar .presentation-session > button {
+        white-space: normal;
+      }
+
+      .player-modal.is-expert .presentation-toolbar {
+        padding-inline: max(5px, env(safe-area-inset-left));
+      }
+    }
+
+    @media (max-width: 360px) {
+      .presentation-toolbar .audio-mode-group {
+        gap: 0;
+        border-width: 2px;
+        padding: 1px;
+      }
+
+      .presentation-toolbar .audio-mode-btn {
+        border-width: 2px;
+        padding-inline: 3px;
+        font-size: .62rem;
+      }
+
+      .presentation-toolbar :is(#projectionModeBtn, #closeModalBtn, #displayAudioSettingsBtn) {
+        min-width: 32px;
+        padding-inline: 5px;
+      }
+
+      .player-modal.is-expert .player-stage {
+        grid-template-rows: 4.25rem minmax(0, 1fr);
+      }
     }
 
     /* Confetti Overlay */
@@ -4834,7 +5136,18 @@
     <div class="player-shell">
       <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
-      <div class="player-session-controls" role="group" aria-label="Session controls">
+      <div class="player-session-controls" id="playerToolbar" role="group" aria-label="Player controls">
+        <div class="presentation-music" id="presentationMusic" hidden>
+          <button type="button" class="mini-ctrl" id="displayAudioSettingsBtn" aria-label="Audio settings"
+            title="Audio settings" aria-expanded="false" aria-controls="presentationSettings">
+            <svg class="settings-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4"/>
+            </svg>
+          </button>
+        </div>
+        <div class="presentation-settings" id="presentationSettings" role="group" aria-label="Audio settings" hidden></div>
+        <div class="presentation-session" id="presentationSession">
           <button type="button" class="mini-ctrl restart-session-btn" id="restartSessionBtn"
             title="Restart a fresh 5-minute DPA session with your current music and settings">
             <svg class="restart-icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none"
@@ -4854,17 +5167,20 @@
           </button>
           <button type="button" class="mini-ctrl" id="closeModalBtn" style="background: var(--coral); color: var(--ink);">
             <span class="standard-close-label">✕ Close (Esc)</span>
-            <span class="projection-close-label">✕ Close Session</span>
+            <span class="projection-close-label">✕<span class="presentation-close-text"> Close Session</span></span>
           </button>
           <button type="button" class="mini-ctrl presentation-btn" id="expertModeBtn" aria-pressed="false"
             title="Know the moves? Just dance.">Expert Mode</button>
+        </div>
           <button type="button" class="mini-ctrl presentation-btn" id="projectionModeBtn">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none"
               stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+              <path class="enter-fullscreen-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+              <path class="exit-fullscreen-icon" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" />
             </svg>
             <span id="projectionModeLabel">Projection Mode</span>
           </button>
+        <div class="presentation-navigation" id="presentationNavigation" hidden></div>
       </div>
 
       <dialog class="restart-confirm-dialog" id="restartConfirmDialog"
@@ -4881,18 +5197,18 @@
         <span class="player-mode-pill" id="playerModeLabel">🎲 5-MIN RANDOM DPA MIX</span>
 
         <div class="player-controls-top">
-          <div class="audio-mode-group" role="group" aria-label="Music source mode">
+          <div class="audio-mode-group" id="audioModeGroup" role="group" aria-label="Music source mode">
             <button type="button" class="audio-mode-btn" data-audio-mode="songs" aria-pressed="false"
               title="Play curated H4 hip-hop instrumentals matched to the BPM">
-              🎵 H4 Songs
+              <span class="audio-mode-icon" aria-hidden="true">🎵</span> H4 Songs
             </button>
             <button type="button" class="audio-mode-btn is-active" data-audio-mode="beat" aria-pressed="true"
               title="Play built-in drum metronome only (works offline)">
-              🥁 Beat Only
+              <span class="audio-mode-icon" aria-hidden="true">🥁</span> Beat Only
             </button>
             <button type="button" class="audio-mode-btn" data-audio-mode="own" aria-pressed="false"
               title="Mute app audio and use your own music with the visual 8-count">
-              🎧 Own Music
+              <span class="audio-mode-icon" aria-hidden="true">🎧</span> Own Music
             </button>
           </div>
           <button type="button" class="audio-tips-btn" id="audioTipsToggleBtn" aria-expanded="false"
@@ -4910,7 +5226,7 @@
             title="Test rapid switches & celebration in 30 seconds">
             ⚡ 30s Quick Demo
           </button>
-          <div class="bpm-ctrl-group" role="group" aria-label="Tempo controls">
+          <div class="bpm-ctrl-group" id="bpmControls" role="group" aria-label="Tempo controls">
             <button type="button" class="mini-ctrl" id="bpmDownBtn" title="Slow down by 5 BPM">-5</button>
             <span class="bpm-readout" id="bpmDisplay">100 BPM</span>
             <button type="button" class="mini-ctrl" id="bpmUpBtn" title="Speed up by 5 BPM">+5</button>
@@ -4953,10 +5269,10 @@
       <div class="music-bar" id="musicBar">
         <div class="music-bar-left">
           <div class="bpm-tier-group" id="bpmTierGroup" role="group" aria-label="Suggested BPM music tiers">
-            <button type="button" class="bpm-tier-btn" data-bpm-tier="95">95 · Chill</button>
-            <button type="button" class="bpm-tier-btn is-active" data-bpm-tier="100">100 · Classic</button>
-            <button type="button" class="bpm-tier-btn" data-bpm-tier="110">110 · Bounce</button>
-            <button type="button" class="bpm-tier-btn" data-bpm-tier="115">115 · Hype</button>
+            <button type="button" class="bpm-tier-btn" data-bpm-tier="95">95<span class="bpm-tier-description"> · Chill</span></button>
+            <button type="button" class="bpm-tier-btn is-active" data-bpm-tier="100">100<span class="bpm-tier-description"> · Classic</span></button>
+            <button type="button" class="bpm-tier-btn" data-bpm-tier="110">110<span class="bpm-tier-description"> · Bounce</span></button>
+            <button type="button" class="bpm-tier-btn" data-bpm-tier="115">115<span class="bpm-tier-description"> · Hype</span></button>
           </div>
           <span class="music-status-note" id="musicStatusNote" role="status"></span>
         </div>
@@ -5922,6 +6238,11 @@
       const projectionModeBtn = document.getElementById("projectionModeBtn");
       const projectionModeLabel = document.getElementById("projectionModeLabel");
       const expertModeBtn = document.getElementById("expertModeBtn");
+      const playerToolbar = document.getElementById("playerToolbar");
+      const audioModeGroup = document.getElementById("audioModeGroup");
+      const bpmControls = document.getElementById("bpmControls");
+      const displayAudioSettingsBtn = document.getElementById("displayAudioSettingsBtn");
+      const presentationSettings = document.getElementById("presentationSettings");
       const EXPERT_MODE_KEY = "h4_dpa_expert_mode";
       let expertControlsTimer;
       let playerWasFullscreen = false;
@@ -7736,6 +8057,7 @@
 
       function closePlayer() {
         clearTimeout(expertControlsTimer);
+        setPresentationSettings(false);
         leaveProjectionMode(false);
         wasPlayingBeforeRestartConfirm = false;
         if (restartConfirmDialog && restartConfirmDialog.open && typeof restartConfirmDialog.close === "function") {
@@ -7886,7 +8208,48 @@
         window.addEventListener("resize", alignAudioTipArrows);
       }
 
-      document.getElementById("closeModalBtn").addEventListener("click", closePlayer);
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      closeModalBtn.addEventListener("click", closePlayer);
+
+      function setPresentationSettings(open, restoreFocus = false) {
+        if (!presentationSettings) return;
+        presentationSettings.hidden = !open;
+        displayAudioSettingsBtn.setAttribute("aria-expanded", String(open));
+        if (restoreFocus) displayAudioSettingsBtn.focus({ preventScroll: true });
+      }
+
+      function syncPresentationToolbar() {
+        if (!audioModeGroup?.parentElement) return;
+        const presenting = isProjectionMode() || playerModal.classList.contains("is-expert");
+        setPresentationSettings(false);
+        if (playerToolbar.classList.contains("presentation-toolbar") === presenting) return;
+
+        const music = document.getElementById("presentationMusic");
+        const session = document.getElementById("presentationSession");
+        const navigation = document.getElementById("presentationNavigation");
+        const bpmTierGroup = document.getElementById("bpmTierGroup");
+        playerToolbar.classList.toggle("presentation-toolbar", presenting);
+        music.hidden = navigation.hidden = !presenting;
+        if (presenting) {
+          music.prepend(audioModeGroup);
+          presentationSettings.append(bpmTierGroup, songControlsWrap, bpmControls);
+          navigation.append(projectionModeBtn, closeModalBtn);
+          closeModalBtn.setAttribute("aria-label", "Close Session");
+        } else {
+          audioTipsToggleBtn.before(audioModeGroup);
+          audioTipsToggleBtn.parentElement.append(bpmControls);
+          musicStatusNote.before(bpmTierGroup);
+          musicBar.append(songControlsWrap);
+          session.insertBefore(closeModalBtn, expertModeBtn);
+          navigation.before(projectionModeBtn);
+          closeModalBtn.removeAttribute("aria-label");
+          requestAnimationFrame(alignAudioTipArrows);
+        }
+      }
+
+      displayAudioSettingsBtn?.addEventListener("click", () => {
+        setPresentationSettings(presentationSettings.hidden);
+      });
 
       function revealExpertControls() {
         if (!playerModal.classList.contains("is-open") || !playerModal.classList.contains("is-expert")) return;
@@ -7901,6 +8264,7 @@
         clearTimeout(expertControlsTimer);
         playerModal.classList.toggle("is-expert", enabled);
         expertModeBtn?.setAttribute("aria-pressed", String(enabled));
+        syncPresentationToolbar();
         if (!playerModal.classList.contains("is-open")) return;
         renderPlayerMoveTitle(getActivePracticeMove());
         revealExpertControls();
@@ -7918,6 +8282,7 @@
         if (isProjectionMode()) {
           playerModal.classList.remove("is-projection");
           projectionModeLabel.textContent = "Projection Mode";
+          syncPresentationToolbar();
           if (restoreFocus) projectionModeBtn.focus({ preventScroll: true });
         }
         if (document.fullscreenElement === playerModal) {
@@ -7939,6 +8304,7 @@
         }
         playerModal.classList.add("is-projection");
         projectionModeLabel.textContent = "Exit Projection";
+        syncPresentationToolbar();
         projectionModeBtn.focus({ preventScroll: true });
         // Keep the expanded layout even if the browser has no Fullscreen API or denies the request.
         const mobile = window.matchMedia("(max-width: 820px), (hover: none) and (pointer: coarse) and (max-width: 1180px)").matches;
@@ -8132,7 +8498,10 @@
             (e.shiftKey ? last : first).focus();
           }
         } else if (e.key === "Escape" && !e.repeat) {
-          if (isProjectionMode() || document.fullscreenElement === playerModal) {
+          if (playerToolbar?.classList.contains("presentation-toolbar") && !presentationSettings.hidden) {
+            e.preventDefault();
+            setPresentationSettings(false, true);
+          } else if (isProjectionMode() || document.fullscreenElement === playerModal) {
             e.preventDefault();
             leaveProjectionMode();
           } else {
