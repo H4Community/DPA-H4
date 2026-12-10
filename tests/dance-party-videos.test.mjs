@@ -397,15 +397,15 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
             projected: player.classList.contains("is-projection"),
             silentVideo: stage.querySelector(".dance-party-video") === video && video.muted && !video.paused,
             unclipped: getComputedStyle(video).objectFit === "contain" && getComputedStyle(video).transform === "none",
-            titleAndCounter: document.getElementById("playerMoveTitle").getClientRects().length > 0 &&
-              document.getElementById("eightCountGrid").getClientRects().length > 0,
+            titleWithoutCounter: document.getElementById("playerMoveTitle").getClientRects().length > 0 &&
+              document.getElementById("eightCountGrid").getClientRects().length === 0,
           };
           expert.click();
           projection.click();
           return result;
         })()`);
         assert.deepEqual(presentation, {
-          sameState: true, projected: true, silentVideo: true, unclipped: true, titleAndCounter: true
+          sameState: true, projected: true, silentVideo: true, unclipped: true, titleWithoutCounter: true
         });
       }
 

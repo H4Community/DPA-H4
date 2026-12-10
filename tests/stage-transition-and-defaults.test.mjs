@@ -558,7 +558,7 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
       assert.equal(result.requests, paused ? 8 : 4);
       for (const step of result.steps) {
         assert.deepEqual(step, {
-          projected: true, expert: "true", title: true, tracker: true, timer: true, controls: true,
+          projected: true, expert: "true", title: true, tracker: false, timer: false, controls: true,
           coach: false, audioPanel: false, description: false, exitLabel: true, switchingCount: false
         });
       }
@@ -570,7 +570,8 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
       await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
     };
     await evalJs('control("projectionModeBtn").click()');
-    assert.equal(await evalJs('visible("playerCoachCue") && !visible("playerMoveDesc") && !document.fullscreenElement'), true);
+    assert.equal(await evalJs(`visible("playerCoachCue") && visible("eightCountGrid") && visible("totalTimerDisplay") &&
+      !visible("playerMoveDesc") && !document.fullscreenElement`), true);
     await press("Tab", "Tab", 9);
     assert.equal(await evalJs("document.activeElement.id"), "playPauseBtn");
     await press("Tab", "Tab", 9, 8);
@@ -690,5 +691,78 @@ test("Projection fits the visible dancer and all essential controls at classroom
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
     await evalJs('document.querySelector("#projectionModeBtn").click(); Element.prototype.requestFullscreen = undefined; document.querySelector("#projectionModeBtn").click()');
     assert.equal(await evalJs('document.querySelector("#playerModal").classList.contains("is-projection")'), true);
+  })
+);
+
+test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserves session completion", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, srv }) => {
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"));
+    await evalJs(`
+      window.expertControl = id => document.getElementById(id);
+      window.toolbar = document.querySelector(".player-session-controls");
+      window.playerState = () => window.__h4DpaSync.getState();
+      window.toolbarVisible = () => getComputedStyle(toolbar).opacity === "1";
+      window.dancerRect = () => expertControl("stageDancerWrap").getBoundingClientRect().toJSON();
+      expertControl("startRandomDpaBtn").click();
+      expertControl("expertModeBtn").click();
+      expertControl("playerModal").focus();
+    `);
+    assert.equal(await evalJs("document.fullscreenElement"), null);
+    const initial = await evalJs(`({
+      title: expertControl("playerMoveTitle").textContent,
+      panelsHidden: ["#totalTimerDisplay", "#switchTimerDisplay", ".eight-count-label", "#eightCountGrid",
+        "#playerCoachCue", "#playerMoveNumber", "#playerMoveDesc", "#upNextBanner", ".player-header", "#musicBar"]
+        .every(selector => document.querySelector(selector).getClientRects().length === 0),
+      stage: dancerRect(), state: playerState(), toolbar: toolbarVisible(),
+    })`);
+    assert.equal(initial.title, "THE BOUNCE");
+    assert.ok(initial.panelsHidden && initial.toolbar);
+    assert.ok(await waitForCondition("!toolbarVisible()", 5000), "Controls should hide after three idle seconds");
+    const afterIdle = await evalJs("playerState()");
+    assert.ok(afterIdle.totalSecondsLeft < initial.state.totalSecondsLeft);
+    assert.ok(afterIdle.lastRenderedBeatIndex > initial.state.lastRenderedBeatIndex);
+    assert.deepEqual(await evalJs("dancerRect()"), initial.stage);
+
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 450, y: 280 });
+    assert.equal(await evalJs("toolbarVisible()"), true);
+    assert.deepEqual(await evalJs("dancerRect()"), initial.stage);
+
+    async function key(key, code, windowsVirtualKeyCode) {
+      const event = { key, code, windowsVirtualKeyCode };
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", ...event });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+    }
+    assert.ok(await waitForCondition("!toolbarVisible()", 5000));
+    await key("Tab", "Tab", 9);
+    assert.equal(await evalJs("document.activeElement.id"), "restartSessionBtn");
+    assert.ok(await waitForCondition('expertControl("playerModal").classList.contains("expert-controls-idle")', 5000));
+    assert.equal(await evalJs("toolbarVisible()"), true, "Keyboard-focused controls must stay visible");
+
+    await evalJs('expertControl("playPauseBtn").click(); expertControl("playerModal").focus()');
+    assert.equal(await evalJs("playerState().isPlaying"), false);
+    assert.ok(await waitForCondition('expertControl("playerModal").classList.contains("expert-controls-idle")', 5000));
+    assert.equal(await evalJs("toolbarVisible()"), true, "Paused playback must keep controls visible");
+    await key(" ", "Space", 32);
+    assert.equal(await evalJs("playerState().isPlaying"), true);
+
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    assert.ok(await waitForCondition("!toolbarVisible()", 5000));
+    const mobileStage = await evalJs("dancerRect()");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 195, y: 285 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.equal(await evalJs("toolbarVisible()"), true, "Touch on the dancer should reveal controls");
+    assert.deepEqual(await evalJs("dancerRect()"), mobileStage);
+
+    const originalStars = await evalJs("playerState().stars");
+    await evalJs(`
+      const realNow = performance.now.bind(performance);
+      performance.now = () => realNow() + 301000;
+    `);
+    assert.ok(await waitForCondition("playerState().totalSecondsLeft === 0 && !playerState().isPlaying"));
+    assert.equal(await evalJs("playerState().stars"), originalStars + 1);
+    assert.equal(await evalJs(`toolbarVisible() && expertControl("upNextBanner").getClientRects().length > 0 &&
+      expertControl("upNextBanner").textContent.includes("Classroom Star")`), true);
   })
 );
