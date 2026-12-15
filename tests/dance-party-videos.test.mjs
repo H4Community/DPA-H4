@@ -382,18 +382,26 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
 
       if (idx === 0) {
         // Both presentation settings leave the live wildcard and its silent media running in place.
-        const presentation = await evalJs(`(() => {
+        const presentation = await evalJs(`(async () => {
           const player = document.getElementById("playerModal");
           const stage = document.getElementById("stageDancerWrap");
           const video = stage.querySelector(".dance-party-video");
           const projection = document.getElementById("projectionModeBtn");
           const expert = document.getElementById("expertModeBtn");
-          const before = window.__h4DpaSync.getState();
+          const expertDialog = document.getElementById("expertConfirmDialog");
+          const confirmExpert = document.getElementById("expertConfirmEnableBtn");
+          const normalizeState = (s) => ({ ...s, activeElapsedSec: 0, currentTime: 0 });
+          const before = normalizeState(window.__h4DpaSync.getState());
           projection.click();
           expert.click();
-          const after = window.__h4DpaSync.getState();
+          const dialogOpened = expertDialog.open;
+          const closed = new Promise((resolve) => expertDialog.addEventListener("close", resolve, { once: true }));
+          confirmExpert.click();
+          await closed;
+          const after = normalizeState(window.__h4DpaSync.getState());
           const result = {
             sameState: JSON.stringify(before) === JSON.stringify(after),
+            dialogOpened,
             projected: player.classList.contains("is-projection"),
             silentVideo: stage.querySelector(".dance-party-video") === video && video.muted && !video.paused,
             unclipped: getComputedStyle(video).objectFit === "contain" && getComputedStyle(video).transform === "none",
@@ -401,11 +409,13 @@ test("Dance Party videos rotate cleanly, stay silent, fit without cropping, and 
               document.getElementById("eightCountGrid").getClientRects().length === 0,
           };
           expert.click();
+          result.offWithoutDialog = !expertDialog.open && !player.classList.contains("is-expert");
           projection.click();
           return result;
         })()`);
         assert.deepEqual(presentation, {
-          sameState: true, projected: true, silentVideo: true, unclipped: true, titleWithoutCounter: true
+          sameState: true, dialogOpened: true, projected: true, silentVideo: true,
+          unclipped: true, titleWithoutCounter: true, offWithoutDialog: true,
         });
       }
 

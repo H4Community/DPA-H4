@@ -506,16 +506,23 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
     assert.ok(await waitForCondition("audio.currentTime > .2 && !audio.paused && sync.getState().sessionSongStarted"));
     await evalJs("audio.currentTime = sync.getSongFirstCountOneSec(sync.getCurrentSong()) + 1.1");
     assert.ok(await waitForCondition("sync.getState().hasActiveBeat && !audio.seeking"));
-    const snapshotToggles = `(() => {
+    const snapshotToggles = `(async () => {
       const tracks = () => ({ ...sync.getState(), paused: audio.paused, src: audio.currentSrc });
       const player = control("playerModal"), projection = control("projectionModeBtn");
       const expert = control("expertModeBtn"), stage = control("stageDancerWrap").firstElementChild;
+      const expertDialog = control("expertConfirmDialog"), confirmExpert = control("expertConfirmEnableBtn");
       const before = tracks(), listeners = addedListeners;
       const steps = [];
       for (let i = 0; i < 4; i++) {
         projection.click();
         expert.click();
+        const confirmed = expertDialog.open;
+        confirmExpert.click();
+        for (let t = 0; t < 20 && !player.classList.contains("is-expert"); t++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
         steps.push({
+          confirmed,
           projected: player.classList.contains("is-projection"),
           expert: expert.getAttribute("aria-pressed"),
           title: visible("playerMoveTitle"),
@@ -536,7 +543,7 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
         sameMedia: stage === control("stageDancerWrap").firstElementChild && audio === sync.getAudioElement(),
         audioInstances, listenersAdded: addedListeners - listeners, requests: fullscreenRequests,
         restored: visible("playerCoachCue") && visible("playerMoveDesc"),
-        expertOff: expert.getAttribute("aria-pressed") === "false",
+        expertOff: expert.getAttribute("aria-pressed") === "false" && !expertDialog.open,
       };
     })()`;
     assert.equal(await evalJs('control("expertModeBtn").getAttribute("aria-pressed")'), "false");
@@ -545,9 +552,12 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
       if (paused) await evalJs('control("playPauseBtn").click()');
       const result = await evalJs(snapshotToggles);
       const { before, after } = result;
-      // The media clock can advance naturally even within a synchronous JS task.
-      assert.ok(after.currentTime >= before.currentTime && after.currentTime - before.currentTime < .2);
-      assert.deepEqual({ ...after, currentTime: 0 }, { ...before, currentTime: 0 });
+      // The media clock can advance naturally even across a short confirmation tick.
+      assert.ok(after.currentTime >= before.currentTime && after.currentTime - before.currentTime < .5);
+      assert.deepEqual(
+        { ...after, currentTime: 0, activeElapsedSec: 0, lastRenderedBeatIndex: 0, currentBeatInEight: 0 },
+        { ...before, currentTime: 0, activeElapsedSec: 0, lastRenderedBeatIndex: 0, currentBeatInEight: 0 }
+      );
       assert.equal(after.paused, paused);
       assert.equal(after.audioMode, "songs");
       assert.equal(after.currentBpm, 105);
@@ -558,7 +568,7 @@ test("Presentation modes preserve live and paused playback, focus, and fullscree
       assert.equal(result.requests, paused ? 8 : 4);
       for (const step of result.steps) {
         assert.deepEqual(step, {
-          projected: true, expert: "true", title: true, tracker: false, timer: false, controls: true,
+          confirmed: true, projected: true, expert: "true", title: true, tracker: false, timer: false, controls: true,
           coach: false, audioPanel: false, description: false, exitLabel: true, switchingCount: false
         });
       }
@@ -706,8 +716,10 @@ test("Expert Mode reveals controls on demand, keeps the stage fixed, and preserv
       window.dancerRect = () => expertControl("stageDancerWrap").getBoundingClientRect().toJSON();
       expertControl("startRandomDpaBtn").click();
       expertControl("expertModeBtn").click();
-      expertControl("playerModal").focus();
+      expertControl("expertConfirmEnableBtn").click();
     `);
+    assert.ok(await waitForCondition('expertControl("playerModal").classList.contains("is-expert")'));
+    await evalJs('expertControl("playerModal").focus()');
     assert.equal(await evalJs("document.fullscreenElement"), null);
     const initial = await evalJs(`({
       title: expertControl("playerMoveTitle").textContent,
@@ -789,7 +801,10 @@ test("Presentation audio stays shared and accessible through active, paused, and
     const startingState = await evalJs("audioState()");
     const modes = ["songs", "beat", "own"];
     for (const expert of [false, true]) {
-      if (expert) await evalJs('control("expertModeBtn").click()');
+      if (expert) {
+        await evalJs('control("expertModeBtn").click(); control("expertConfirmEnableBtn").click()');
+        assert.ok(await waitForCondition('control("playerModal").classList.contains("is-expert")'));
+      }
       for (const mode of modes) {
         assert.equal(await evalJs(`visible(audioButton("${mode}"))`), true);
         await evalJs(`audioButton("${mode}").click()`);
@@ -859,11 +874,213 @@ test("Presentation audio stays shared and accessible through active, paused, and
       assert.equal(await evalJs(`audioState().audioMode === "${mode}" && sessionAudio.paused`), true);
     }
     await evalJs('control("expertModeBtn").click()');
-    assert.equal(await evalJs(`Boolean(control("audioModeGroup").closest(".player-header")) &&
+    assert.equal(await evalJs(`!control("expertConfirmDialog").open && !control("playerModal").classList.contains("is-expert") &&
+      Boolean(control("audioModeGroup").closest(".player-header")) &&
       document.querySelectorAll(".audio-mode-group").length === 1 &&
       control("musicBar").contains(control("songSelect")) && audioState().totalSecondsLeft === ${pausedTime} &&
       audioState().audioMode === "own" && sessionAudio === window.__h4DpaSync.getAudioElement()`), true);
     await evalJs('control("closeModalBtn").click()');
     assert.equal(await evalJs('!control("playerModal").classList.contains("is-open") && sessionAudio.paused'), true);
+  })
+);
+
+test("Expert Mode defaults OFF across all sessions, Projection keeps counter and tips, and Expert confirmation works", (t) =>
+  withStageBrowser(t, async ({ cdp, evalJs, waitForCondition, srv }) => {
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `
+        try { localStorage.setItem("h4_dpa_expert_mode", "1"); } catch (_) {}
+        Element.prototype.requestFullscreen = () => Promise.reject(new DOMException("Denied in test", "NotAllowedError"));
+      `,
+    });
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+    await cdp.send("Page.navigate", { url: srv.baseUrl });
+    assert.ok(await waitForCondition("Boolean(window.__h4DpaSync)"), "Player must initialize");
+
+    await evalJs(`
+      window.el = (id) => document.getElementById(id);
+      window.isShown = (id) => {
+        const node = el(id);
+        return Boolean(node && !node.hidden && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden");
+      };
+    `);
+
+    const pressEsc = async () => {
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    };
+
+    // Even with stale localStorage value, every entry point opens with Expert Mode OFF and help visible.
+    for (const selector of ["#startRandomDpaBtn", '[data-solo-idx="0"]', '[data-vocab-idx="0"]']) {
+      await evalJs(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      const opened = await evalJs(`({
+        open: el("playerModal").classList.contains("is-open"),
+        expertClass: el("playerModal").classList.contains("is-expert"),
+        expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+        projectionClass: el("playerModal").classList.contains("is-projection"),
+        tracker: isShown("eightCountGrid"),
+        coach: isShown("playerCoachCue"),
+        focusId: document.activeElement?.id || null,
+      })`);
+      assert.deepEqual(opened, {
+        open: true,
+        expertClass: false,
+        expertPressed: "false",
+        projectionClass: false,
+        tracker: true,
+        coach: true,
+        focusId: "playPauseBtn",
+      }, `Default state mismatch for ${selector}`);
+      await evalJs('el("closeModalBtn").click()');
+    }
+
+    // Open 5-Min Randomizer and click Expert Mode from the main control screen -> friendly confirmation pop-up.
+    await evalJs('el("startRandomDpaBtn").click(); el("expertModeBtn").focus(); el("expertModeBtn").click()');
+    const mainDialog = await evalJs(`({
+      open: el("expertConfirmDialog").open,
+      title: el("expertConfirmTitle").textContent.trim(),
+      desc: el("expertConfirmDesc").textContent.trim(),
+      keepText: el("expertKeepHelpBtn").textContent.trim(),
+      confirmText: el("expertConfirmEnableBtn").textContent.trim(),
+      projectionNoteShown: isShown("expertConfirmProjectionNote"),
+      projectionBtnShown: isShown("expertUseProjectionBtn"),
+      activeId: document.activeElement?.id || null,
+      expertStillOff: !el("playerModal").classList.contains("is-expert") && el("expertModeBtn").getAttribute("aria-pressed") === "false",
+      trackerStillVisible: isShown("eightCountGrid"),
+      coachStillVisible: isShown("playerCoachCue"),
+    })`);
+    assert.deepEqual(mainDialog, {
+      open: true,
+      title: "Switch to Expert Mode?",
+      desc: "Expert Mode hides the 8-count tracker and Coach Tips. Do your kids still need the counter to stay on beat?",
+      keepText: "Keep Counter & Tips",
+      confirmText: "Yes, Turn On Expert Mode",
+      projectionNoteShown: true,
+      projectionBtnShown: true,
+      activeId: "expertKeepHelpBtn",
+      expertStillOff: true,
+      trackerStillVisible: true,
+      coachStillVisible: true,
+    });
+
+    // Primary button closes pop-up, keeps Expert Mode OFF, and returns focus to Expert Mode button.
+    await evalJs('el("expertKeepHelpBtn").click()');
+    assert.ok(await waitForCondition('!el("expertConfirmDialog").open'));
+    assert.deepEqual(await evalJs(`({
+      expertClass: el("playerModal").classList.contains("is-expert"),
+      expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+      tracker: isShown("eightCountGrid"),
+      coach: isShown("playerCoachCue"),
+      activeId: document.activeElement?.id || null,
+    })`), {
+      expertClass: false,
+      expertPressed: "false",
+      tracker: true,
+      coach: true,
+      activeId: "expertModeBtn",
+    });
+
+    // Escape closes pop-up without closing the player modal.
+    await evalJs('el("expertModeBtn").click()');
+    assert.equal(await evalJs('el("expertConfirmDialog").open'), true);
+    await pressEsc();
+    assert.ok(await waitForCondition('!el("expertConfirmDialog").open'));
+    assert.equal(await evalJs('el("playerModal").classList.contains("is-open") && !el("playerModal").classList.contains("is-expert")'), true);
+
+    // Secondary Projection Mode button switches cleanly to Projection Mode with counter & tips still visible.
+    await evalJs('el("expertModeBtn").click()');
+    await evalJs('el("expertUseProjectionBtn").click()');
+    assert.ok(await waitForCondition('!el("expertConfirmDialog").open && el("playerModal").classList.contains("is-projection")'));
+    const projectionLayout = await evalJs(`(() => {
+      const visual = el("stageVisual").getBoundingClientRect();
+      const info = document.querySelector(".stage-info").getBoundingClientRect();
+      return {
+        expertClass: el("playerModal").classList.contains("is-expert"),
+        expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+        dancerOnLeft: visual.width > info.width && visual.right <= info.left + 1,
+        titleVisible: isShown("playerMoveTitle"),
+        trackerVisible: isShown("eightCountGrid"),
+        coachVisible: isShown("playerCoachCue"),
+      };
+    })()`);
+    assert.deepEqual(projectionLayout, {
+      expertClass: false,
+      expertPressed: "false",
+      dancerOnLeft: true,
+      titleVisible: true,
+      trackerVisible: true,
+      coachVisible: true,
+    });
+
+    // Inside Projection Mode, clicking Expert Mode opens pop-up WITHOUT the redundant Projection Mode tip/button.
+    await evalJs('el("expertModeBtn").click()');
+    const projectionDialog = await evalJs(`({
+      open: el("expertConfirmDialog").open,
+      projectionNoteHidden: el("expertConfirmProjectionNote").hidden,
+      projectionBtnHidden: el("expertUseProjectionBtn").hidden,
+      activeId: document.activeElement?.id || null,
+      trackerStillVisible: isShown("eightCountGrid"),
+      coachStillVisible: isShown("playerCoachCue"),
+    })`);
+    assert.deepEqual(projectionDialog, {
+      open: true,
+      projectionNoteHidden: true,
+      projectionBtnHidden: true,
+      activeId: "expertKeepHelpBtn",
+      trackerStillVisible: true,
+      coachStillVisible: true,
+    });
+
+    // Escape closes the pop-up without exiting Projection Mode or closing the player.
+    await pressEsc();
+    assert.ok(await waitForCondition('!el("expertConfirmDialog").open'));
+    assert.equal(await evalJs(`el("playerModal").classList.contains("is-open") &&
+      el("playerModal").classList.contains("is-projection") &&
+      !el("playerModal").classList.contains("is-expert") &&
+      isShown("eightCountGrid") && isShown("playerCoachCue")`), true);
+
+    // Confirming turns Expert Mode ON and hides counter & tips.
+    await evalJs('el("expertModeBtn").click(); el("expertConfirmEnableBtn").click()');
+    assert.ok(await waitForCondition('!el("expertConfirmDialog").open && el("playerModal").classList.contains("is-expert")'));
+    assert.deepEqual(await evalJs(`({
+      expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+      trackerVisible: isShown("eightCountGrid"),
+      coachVisible: isShown("playerCoachCue"),
+    })`), {
+      expertPressed: "true",
+      trackerVisible: false,
+      coachVisible: false,
+    });
+
+    // Turning Expert Mode OFF toggles immediately with NO pop-up and restores counter & tips.
+    await evalJs('el("expertModeBtn").click()');
+    assert.deepEqual(await evalJs(`({
+      dialogOpen: el("expertConfirmDialog").open,
+      expertClass: el("playerModal").classList.contains("is-expert"),
+      expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+      trackerVisible: isShown("eightCountGrid"),
+      coachVisible: isShown("playerCoachCue"),
+    })`), {
+      dialogOpen: false,
+      expertClass: false,
+      expertPressed: "false",
+      trackerVisible: true,
+      coachVisible: true,
+    });
+
+    // Re-confirm Expert Mode ON, close player, and reopen -> Expert Mode resets to OFF on new session.
+    await evalJs('el("expertModeBtn").click(); el("expertConfirmEnableBtn").click()');
+    assert.ok(await waitForCondition('el("playerModal").classList.contains("is-expert")'));
+    await evalJs('el("closeModalBtn").click(); el("startRandomDpaBtn").click()');
+    assert.deepEqual(await evalJs(`({
+      expertClass: el("playerModal").classList.contains("is-expert"),
+      expertPressed: el("expertModeBtn").getAttribute("aria-pressed"),
+      trackerVisible: isShown("eightCountGrid"),
+      coachVisible: isShown("playerCoachCue"),
+    })`), {
+      expertClass: false,
+      expertPressed: "false",
+      trackerVisible: true,
+      coachVisible: true,
+    });
   })
 );

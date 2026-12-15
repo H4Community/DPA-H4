@@ -3625,6 +3625,94 @@
       outline-offset: 2px;
     }
 
+    .expert-confirm-dialog {
+      width: min(460px, calc(100vw - 32px));
+      max-width: 100%;
+      margin: auto;
+      padding: 22px 24px;
+      background: #FFFDF7;
+      color: var(--ink);
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 8px 8px 0px var(--ink);
+    }
+
+    .expert-confirm-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    .expert-confirm-dialog::backdrop {
+      background: rgba(20, 20, 20, 0.58);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .expert-confirm-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .expert-confirm-desc {
+      font-size: 0.96rem;
+      line-height: 1.45;
+      margin: 0 0 14px;
+      color: var(--ink-soft);
+    }
+
+    .expert-confirm-note {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      background: #FFF8DF;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      color: var(--ink);
+    }
+
+    .expert-confirm-note[hidden],
+    .expert-confirm-actions [hidden] {
+      display: none;
+    }
+
+    .expert-confirm-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .expert-confirm-actions button {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      font-size: 0.94rem;
+      justify-content: center;
+    }
+
+    .expert-confirm-keep {
+      background: var(--lime);
+      color: var(--ink);
+    }
+
+    .expert-confirm-projection {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .expert-confirm-submit {
+      background: #FFFDF7;
+      color: var(--ink);
+    }
+
+    .expert-confirm-actions button:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+
     @media (max-width: 480px) {
       .player-session-controls {
         gap: 6px;
@@ -3635,7 +3723,8 @@
         font-size: 0.84rem;
       }
 
-      .restart-confirm-dialog {
+      .restart-confirm-dialog,
+      .expert-confirm-dialog {
         padding: 18px;
       }
     }
@@ -5687,6 +5776,18 @@ Thanks so much,
         </form>
       </dialog>
 
+      <dialog class="expert-confirm-dialog" id="expertConfirmDialog"
+        aria-labelledby="expertConfirmTitle" aria-describedby="expertConfirmDesc">
+        <h1 class="expert-confirm-title" id="expertConfirmTitle">Switch to Expert Mode?</h1>
+        <p class="expert-confirm-desc" id="expertConfirmDesc">Expert Mode hides the 8-count tracker and Coach Tips. Do your kids still need the counter to stay on beat?</p>
+        <p class="expert-confirm-note" id="expertConfirmProjectionNote">Want a clean full-screen view with the counter and tips still on screen? Try <strong>Projection Mode</strong> instead.</p>
+        <form method="dialog" class="expert-confirm-actions">
+          <button type="submit" class="comic-btn expert-confirm-keep" id="expertKeepHelpBtn" value="keep" autofocus>Keep Counter &amp; Tips</button>
+          <button type="submit" class="mini-ctrl expert-confirm-projection" id="expertUseProjectionBtn" value="projection">Use Projection Mode</button>
+          <button type="submit" class="mini-ctrl expert-confirm-submit" id="expertConfirmEnableBtn" value="confirm">Yes, Turn On Expert Mode</button>
+        </form>
+      </dialog>
+
       <div class="player-header">
         <span class="player-mode-pill" id="playerModeLabel">🎲 5-MIN RANDOM DPA MIX</span>
 
@@ -6744,7 +6845,9 @@ Thanks so much,
       const bpmControls = document.getElementById("bpmControls");
       const displayAudioSettingsBtn = document.getElementById("displayAudioSettingsBtn");
       const presentationSettings = document.getElementById("presentationSettings");
-      const EXPERT_MODE_KEY = "h4_dpa_expert_mode";
+      const expertConfirmDialog = document.getElementById("expertConfirmDialog");
+      const expertConfirmProjectionNote = document.getElementById("expertConfirmProjectionNote");
+      const expertUseProjectionBtn = document.getElementById("expertUseProjectionBtn");
       let expertControlsTimer;
       let playerWasFullscreen = false;
       const playerStage = document.getElementById("playerStage");
@@ -8503,6 +8606,10 @@ Thanks so much,
 
       function openPlayer(selectedMode, soloIndex = 0, practiceCollection = "grooves") {
         if (!playerModal.classList.contains("is-open")) playerOpener = document.activeElement;
+        if (expertConfirmDialog && expertConfirmDialog.open && typeof expertConfirmDialog.close === "function") {
+          expertConfirmDialog.close();
+        }
+        setExpertMode(false);
         mode = selectedMode;
         activePracticeCollection = selectedMode === "solo" && practiceCollection === "vocabulary"
           ? "vocabulary"
@@ -8565,9 +8672,13 @@ Thanks so much,
         clearTimeout(expertControlsTimer);
         setPresentationSettings(false);
         leaveProjectionMode(false);
+        setExpertMode(false);
         wasPlayingBeforeRestartConfirm = false;
         if (restartConfirmDialog && restartConfirmDialog.open && typeof restartConfirmDialog.close === "function") {
           restartConfirmDialog.close();
+        }
+        if (expertConfirmDialog && expertConfirmDialog.open && typeof expertConfirmDialog.close === "function") {
+          expertConfirmDialog.close();
         }
         stopLoops(false);
         stageMediaSeq++;
@@ -8796,18 +8907,8 @@ Thanks so much,
         }
       }
 
-      setExpertMode(safeStorageGet(EXPERT_MODE_KEY) === "1");
-      expertModeBtn?.addEventListener("click", () => {
-        const enabled = expertModeBtn.getAttribute("aria-pressed") !== "true";
-        setExpertMode(enabled);
-        safeStorageSet(EXPERT_MODE_KEY, enabled ? "1" : "0");
-      });
-
-      projectionModeBtn?.addEventListener("click", () => {
-        if (isProjectionMode()) {
-          leaveProjectionMode();
-          return;
-        }
+      function enterProjectionMode() {
+        if (isProjectionMode()) return;
         playerModal.classList.add("is-projection");
         projectionModeLabel.textContent = "Exit Projection";
         syncPresentationToolbar();
@@ -8817,6 +8918,53 @@ Thanks so much,
         if (!mobile && !document.fullscreenElement) {
           playerModal.requestFullscreen?.().catch(() => { });
         }
+      }
+
+      function openExpertConfirmDialog() {
+        if (!expertConfirmDialog || expertConfirmDialog.open) return;
+        const inProjection = isProjectionMode();
+        if (expertConfirmProjectionNote) expertConfirmProjectionNote.hidden = inProjection;
+        if (expertUseProjectionBtn) expertUseProjectionBtn.hidden = inProjection;
+        expertConfirmDialog.setAttribute(
+          "aria-describedby",
+          inProjection ? "expertConfirmDesc" : "expertConfirmDesc expertConfirmProjectionNote"
+        );
+        if (typeof expertConfirmDialog.showModal === "function") {
+          expertConfirmDialog.showModal();
+        } else {
+          expertConfirmDialog.open = true;
+        }
+      }
+
+      if (expertConfirmDialog) {
+        expertConfirmDialog.addEventListener("close", () => {
+          const choice = expertConfirmDialog.returnValue;
+          expertConfirmDialog.returnValue = "";
+          if (!playerModal.classList.contains("is-open")) return;
+          if (choice === "confirm") {
+            setExpertMode(true);
+          } else if (choice === "projection") {
+            setExpertMode(false);
+            enterProjectionMode();
+          }
+        });
+      }
+
+      setExpertMode(false);
+      expertModeBtn?.addEventListener("click", () => {
+        if (playerModal.classList.contains("is-expert")) {
+          setExpertMode(false);
+          return;
+        }
+        openExpertConfirmDialog();
+      });
+
+      projectionModeBtn?.addEventListener("click", () => {
+        if (isProjectionMode()) {
+          leaveProjectionMode();
+          return;
+        }
+        enterProjectionMode();
       });
 
       document.addEventListener("fullscreenchange", () => {
@@ -8829,6 +8977,8 @@ Thanks so much,
       });
 
       playerModal.addEventListener("click", (e) => {
+        if ((restartConfirmDialog && restartConfirmDialog.open) ||
+          (expertConfirmDialog && expertConfirmDialog.open)) return;
         const expert = playerModal.classList.contains("is-expert");
         if (e.target === playerModal && !isProjectionMode() && !expert) closePlayer();
         if (expert && e.detail > 0 && playerModal.classList.contains("is-open") &&
@@ -8990,7 +9140,8 @@ Thanks so much,
 
       document.addEventListener("keydown", (e) => {
         if (!playerModal.classList.contains("is-open")) return;
-        if (restartConfirmDialog && restartConfirmDialog.open) return;
+        if ((restartConfirmDialog && restartConfirmDialog.open) ||
+          (expertConfirmDialog && expertConfirmDialog.open)) return;
         revealExpertControls();
         if (e.key === "Tab") {
           const controls = [...playerModal.querySelectorAll("button:not(:disabled), select:not(:disabled), input:not(:disabled)")]
