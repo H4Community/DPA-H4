@@ -622,8 +622,8 @@
     form.hidden = false;
 
     formHeading.textContent = isFree
-      ? "Request Your Free Teacher Tutorial"
-      : isWorkshop ? "Plan School Programming" : "Other / Let's Explore";
+      ? "Get Your Free Teacher Tutorial"
+      : isWorkshop ? "Check Availability & Rates" : "Other / Let's Explore";
 
     if (programInterestField && programInterestSelect) {
       const showProgramPicker = isWorkshop || isExplore;
@@ -680,8 +680,8 @@
 
     if (!sending) {
       submit.textContent = isFree
-        ? "Request Free Tutorial"
-        : isWorkshop ? "Send Programming Inquiry" : "Send Inquiry";
+        ? "Email Me the Free Teacher Tutorial"
+        : isWorkshop ? "Check Availability & Rates" : "Send Inquiry";
     }
 
     if (focus) formHeading.focus();
@@ -910,7 +910,7 @@
     }
   });
 
-  // Start directly on the 3-choice chooser with no choice selected
+  // Start directly on the workshop chooser with no choice selected
   updateView({ focus: false });
 
   window.__h4TeacherForm = {

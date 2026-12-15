@@ -427,7 +427,7 @@ test("Mobile form UX: popular boards, alphabetical rest, school search, pathways
     setVal("teacherEmail", "input", "sarah.kim@example.org");
     setVal("signupRole", "change", "Teacher");
     get("changeChoiceBtn").click();
-    get("choiceFreeVideosBtn").click();
+    get("requestTutorialExplainerCta").click();
 
     const freeRequiredIds = [...get("workshopForm").querySelectorAll("input[required], select[required]")]
       .filter((el) => !el.disabled && !el.closest("[hidden]"))

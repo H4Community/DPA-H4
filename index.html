@@ -149,7 +149,7 @@
       background: rgba(253, 246, 226, 0.96);
       backdrop-filter: blur(8px);
       border-bottom: var(--border-w) solid var(--ink);
-      padding: 11px 0;
+      padding: 10px 0;
     }
 
     .topbar-inner {
@@ -157,7 +157,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
+      position: relative;
     }
 
     .brand-pill {
@@ -168,9 +168,10 @@
       color: var(--ink);
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 1.22rem;
+      font-size: 1.15rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
+      flex-shrink: 0;
     }
 
     .brand-mark {
@@ -178,8 +179,8 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      width: 54px;
-      height: 43px;
+      width: 50px;
+      height: 40px;
       padding: 4px;
       background: var(--ink);
       color: var(--lime);
@@ -190,17 +191,184 @@
 
     .brand-mark-logo {
       display: block;
-      width: 26px;
-      height: 28px;
+      width: 24px;
+      height: 26px;
       transform: translateX(1px);
       pointer-events: none;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .topbar-nav-links {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topbar-nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .topbar-nav-link:hover {
+      background: rgba(20, 20, 20, 0.08);
+    }
+
+    .topbar-trust-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ECFCCB;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .topbar-trust-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime-dark);
+      border: 1.5px solid var(--ink);
+      flex-shrink: 0;
     }
 
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .topbar-cta-btn {
+      background: #FFFDF7;
+      color: var(--ink);
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      border-width: 3px;
+      box-shadow: 3px 3px 0px var(--ink);
+      white-space: nowrap;
+      min-height: 40px;
+    }
+
+    .topbar-cta-btn:hover {
+      background: var(--yellow);
+    }
+
+    .topbar-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 11px;
+      background: #FFFFFF;
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0px var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .topbar-menu-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .topbar-mobile-drawer {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      background: #FFFDF7;
+      border: 3.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-mobile-drawer.is-open {
+      display: block;
+    }
+
+    .topbar-mobile-links {
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .topbar-mobile-links a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: var(--bg-paper);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .topbar-mobile-links a:hover {
+      background: var(--yellow);
+    }
+
+    /* Relocated Classroom Utility Bar (above #ten-grooves) */
+    .dpa-utility-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: rgba(255, 253, 247, 0.92);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dpa-utility-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dpa-utility-hint {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
     }
 
     .star-badge {
@@ -208,13 +376,13 @@
       align-items: center;
       gap: 7px;
       background: #FFFFFF;
-      border: 3.5px solid var(--ink);
+      border: 3px solid var(--ink);
       border-radius: 30px;
-      padding: 6px 14px;
+      padding: 5px 13px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 0.92rem;
-      box-shadow: 4px 4px 0px var(--ink);
+      font-size: 0.9rem;
+      box-shadow: 3px 3px 0px var(--ink);
     }
 
     .star-icon-svg {
@@ -236,20 +404,20 @@
 
     .pill-toggle {
       background: #FFFFFF;
-      border: 3.5px solid var(--ink);
+      border: 3px solid var(--ink);
       border-radius: 30px;
-      padding: 6px 14px;
+      padding: 5px 13px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
       font-size: 0.86rem;
       cursor: pointer;
-      box-shadow: 4px 4px 0px var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
       transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
     }
 
     .pill-toggle:hover {
       transform: translate(-1px, -1px);
-      box-shadow: 5px 5px 0px var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
     }
 
     .pill-toggle:active {
@@ -259,6 +427,81 @@
 
     .pill-toggle[aria-pressed="true"] {
       background: var(--cobalt);
+    }
+
+    /* Post-Move Grid & Post-Player Workshop Bridge Banners */
+    .workshop-bridge-banner {
+      margin-top: 22px;
+      padding: 13px 18px;
+      background: #FFFDF7;
+      border: 3.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .workshop-bridge-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 2px 2px 0px var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .workshop-bridge-link:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .workshop-bridge-link:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .player-post-session-bridge {
+      margin: 0 0 12px;
+      padding: 10px 14px;
+      background: #FEF9C3;
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0px var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .player-post-session-bridge[hidden] {
+      display: none;
+    }
+
+    #ten-grooves,
+    #book-workshop,
+    #teacher-toolkit {
+      scroll-margin-top: 86px;
     }
 
     /* Hero Section */
@@ -1025,18 +1268,21 @@
       align-items: start;
     }
 
+    .tutorial-explainer h2,
     .tutorial-explainer h3 {
-      font-size: clamp(1.38rem, 2.4vw, 1.75rem);
+      font-size: clamp(1.42rem, 2.5vw, 1.85rem);
       line-height: 1.15;
       color: var(--ink);
       margin-top: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
+    .tutorial-explainer h2:focus,
     .tutorial-explainer h3:focus {
       outline: none;
     }
 
+    .tutorial-explainer h2:focus-visible,
     .tutorial-explainer h3:focus-visible {
       outline: 3px solid var(--coral);
       outline-offset: 4px;
@@ -1120,82 +1366,89 @@
       color: var(--lime-dark);
     }
 
-    /* Paid Conversion Strip */
+    /* Paid Conversion Strip — Upgraded Live School Workshops */
     .conversion-strip {
       background: var(--ink);
       color: #FFFFFF;
       border: var(--border-w) solid var(--ink);
       border-radius: 26px;
       box-shadow: var(--shadow-lg);
-      padding: 26px 28px;
+      padding: 28px 30px;
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 24px;
-      align-items: center;
-      scroll-margin-top: 96px;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 26px;
+      align-items: start;
+      scroll-margin-top: 86px;
     }
 
     .conversion-strip h2 {
-      font-size: clamp(1.55rem, 2.9vw, 2.1rem);
-      line-height: 1.12;
+      font-size: clamp(1.6rem, 2.9vw, 2.2rem);
+      line-height: 1.1;
       color: var(--lime);
       margin-bottom: 10px;
     }
 
-    .conversion-strip p {
-      color: #E4E4E7;
-      margin-bottom: 12px;
-      font-size: 0.96rem;
+    .conversion-strip h2:focus {
+      outline: none;
+    }
+
+    .conversion-strip h2:focus-visible {
+      outline: 3px solid var(--yellow);
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+
+    .conversion-lead {
+      color: #F4F4F5;
+      margin-bottom: 16px;
+      font-size: 0.98rem;
       line-height: 1.5;
     }
 
-    .conversion-subhead {
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      font-size: 1.02rem;
-      color: var(--tangerine) !important;
-      margin-bottom: 10px !important;
-    }
-
-    .conversion-options {
+    .workshop-tiers {
       list-style: none;
       display: grid;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 11px;
+      margin-bottom: 16px;
     }
 
-    .conversion-options li {
-      border-left: 4px solid var(--tangerine);
-      padding-left: 12px;
-      line-height: 1.38;
+    .workshop-tier-card {
+      background: #1F1F23;
+      border: 3px solid #3F3F46;
+      border-left: 6px solid var(--tangerine);
+      border-radius: 16px;
+      padding: 12px 15px;
+      box-shadow: 3px 3px 0px #000000;
+    }
+
+    .workshop-tier-card--featured {
+      border-left-color: var(--lime);
+    }
+
+    .workshop-tier-card--residency {
+      border-left-color: var(--yellow);
     }
 
     .conversion-option-title {
       display: block;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: 1.02rem;
+      font-size: 1.05rem;
       color: #FFFFFF;
+      margin-bottom: 2px;
     }
 
     .conversion-option-desc {
       display: block;
       font-size: 0.91rem;
       color: #D4D4D8;
-    }
-
-    .conversion-closing {
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      font-size: 1.18rem !important;
-      color: var(--lime) !important;
-      margin-bottom: 6px !important;
+      line-height: 1.42;
     }
 
     .conversion-contact {
-      font-size: 0.9rem !important;
-      color: #A1A1AA !important;
-      margin-bottom: 0 !important;
+      font-size: 0.9rem;
+      color: #A1A1AA;
+      margin-bottom: 0;
     }
 
     .conversion-contact a {
@@ -1209,13 +1462,14 @@
       color: var(--ink);
       border: var(--border-w) solid var(--lime);
       border-radius: 20px;
-      padding: 20px;
+      padding: 22px;
+      box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.45);
     }
 
     .booking-card h3 {
-      font-size: 1.35rem;
+      font-size: 1.42rem;
       line-height: 1.15;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .signup-chooser {
@@ -1230,46 +1484,99 @@
     }
 
     .signup-chooser h3 {
-      margin-bottom: 4px;
+      margin-bottom: 0;
+    }
+
+    .booking-callout-pill {
+      display: inline-block;
+      margin: 0 auto;
+      background: #ECFCCB;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      line-height: 1.25;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .booking-rate-line {
+      margin: 0;
+      padding: 8px 12px;
+      background: var(--bg-paper);
+      border: 2.5px dashed var(--ink);
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.35;
     }
 
     .signup-choice-btn {
       width: 100%;
-      min-height: 50px;
+      min-height: 52px;
       padding: 12px 16px;
-      font-size: 1rem;
+      font-size: 1.02rem;
       justify-content: center;
-    }
-
-    .signup-choice-btn-videos {
-      background: var(--lime);
     }
 
     .signup-choice-btn-workshop {
       background: var(--yellow);
-    }
-
-    .signup-choice-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      min-height: 44px;
-      background: transparent;
-      border: 0;
-      padding: 8px 12px;
-      font: inherit;
-      font-size: 1rem;
-      font-weight: 800;
       color: var(--ink);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      text-decoration-thickness: 2px;
-      cursor: pointer;
     }
 
-    .signup-choice-link:hover {
-      opacity: 0.8;
+    .funding-kit-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 10px 16px;
+      background: #FFFFFF;
+      color: var(--ink);
+      flex-direction: column;
+      gap: 2px;
+      text-align: center;
+      line-height: 1.18;
+    }
+
+    .funding-kit-btn:hover {
+      background: var(--bg-paper);
+    }
+
+    .funding-kit-sublabel {
+      font-family: 'Playpen Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .booking-trust-list {
+      list-style: none;
+      text-align: left;
+      display: grid;
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 12px;
+      border-top: 2px dashed rgba(20, 20, 20, 0.2);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .booking-trust-list li {
+      position: relative;
+      padding-left: 20px;
+      line-height: 1.35;
+    }
+
+    .booking-trust-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      color: var(--lime-dark);
     }
 
     .signup-choice-link:focus-visible,
@@ -1711,11 +2018,8 @@
       }
     }
 
-    /* Impact, Testimonial, Parent & DanceStash Sections */
-    .impact-card,
-    .testimonial-card,
-    .parent-card,
-    .dancestash-final-card {
+    /* Social Proof & Trust Strip + Funding Kit Dialog */
+    .testimonial-card {
       background: var(--bg-card);
       border: var(--border-w) solid var(--ink);
       border-radius: 24px;
@@ -1723,61 +2027,48 @@
       padding: 24px 28px;
     }
 
-    .impact-header h2,
-    .testimonial-card h2,
-    .parent-card h2,
-    .dancestash-final-card h2 {
+    .testimonial-card h2 {
       font-size: clamp(1.5rem, 2.8vw, 2.05rem);
       line-height: 1.12;
       color: var(--ink);
       margin-bottom: 8px;
     }
 
-    .impact-header p {
-      color: var(--ink-soft);
-      font-size: 0.98rem;
-      max-width: 62ch;
-    }
-
-    .impact-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin: 18px 0 16px;
-    }
-
-    .impact-stat {
-      background: var(--bg-paper);
-      border: 3px solid var(--ink);
-      border-radius: 18px;
-      box-shadow: var(--shadow-sm);
-      padding: 16px 14px;
-      text-align: center;
+    .proof-trust-strip {
+      list-style: none;
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .proof-trust-badge {
+      display: inline-flex;
       align-items: center;
-      gap: 4px;
-    }
-
-    .impact-number {
+      gap: 7px;
+      background: var(--bg-paper);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      font-size: clamp(2rem, 4vw, 2.7rem);
+      font-size: 0.88rem;
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .proof-trust-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--lime);
+      border: 2px solid var(--ink);
+      font-size: 0.72rem;
       line-height: 1;
-      color: var(--ink);
-    }
-
-    .impact-label {
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      font-size: 0.98rem;
-      color: var(--ink-soft);
-    }
-
-    .impact-closing {
-      font-weight: 700;
-      font-size: 0.98rem;
-      color: var(--ink);
+      flex-shrink: 0;
     }
 
     .testimonial-top-row {
@@ -1787,27 +2078,6 @@
       flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 10px;
-    }
-
-    .testimonial-h4-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      font-size: 0.86rem;
-      color: var(--ink);
-      background: var(--bg-paper);
-      border: 2.5px solid var(--ink);
-      border-radius: 999px;
-      padding: 4px 12px;
-    }
-
-    .testimonial-h4-badge img {
-      display: block;
-      width: 16px;
-      height: 18px;
-      filter: invert(1);
     }
 
     .testimonial-body {
@@ -1870,124 +2140,187 @@
       min-height: 44px;
     }
 
-    .parent-card {
+    /* Funding Request Kit Native Dialog */
+    .funding-kit-dialog {
+      width: min(680px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 0;
+      border: var(--border-w) solid var(--ink);
+      border-radius: 24px;
       background: #FFFDF7;
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 22px;
-      align-items: center;
+      color: var(--ink);
+      box-shadow: var(--shadow-lg);
+      overflow: auto;
     }
 
-    .parent-card p {
-      font-size: 0.97rem;
-      color: var(--ink-soft);
-      margin-bottom: 8px;
+    .funding-kit-dialog:modal {
+      overscroll-behavior: contain;
     }
 
-    .parent-tagline {
+    .funding-kit-dialog::backdrop {
+      background: rgba(20, 20, 20, 0.72);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .funding-kit-inner {
+      padding: 22px 24px;
+    }
+
+    .funding-kit-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .funding-kit-header h1 {
+      font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+      line-height: 1.15;
+      margin-top: 6px;
+    }
+
+    .funding-kit-close-btn {
+      flex-shrink: 0;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 6px 12px;
+      background: var(--coral);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0px var(--ink);
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      color: var(--ink) !important;
-      margin-top: 6px;
-      margin-bottom: 0 !important;
+      font-size: 0.9rem;
+      cursor: pointer;
     }
 
-    .parent-share-box {
+    .funding-kit-close-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .funding-kit-intro {
+      font-size: 0.94rem;
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+
+    .funding-kit-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .funding-kit-tab {
+      min-height: 48px;
+      padding: 10px 12px;
+      background: var(--bg-paper);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 3px 3px 0px var(--ink);
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .funding-kit-tab[aria-selected="true"] {
+      background: var(--yellow);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .funding-kit-panel {
       background: var(--bg-paper);
       border: 3px solid var(--ink);
       border-radius: 18px;
-      box-shadow: var(--shadow-sm);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      padding: 16px;
     }
 
-    .parent-share-copy {
-      font-size: 0.94rem !important;
+    .funding-kit-panel[hidden] {
+      display: none;
+    }
+
+    .funding-kit-subject {
+      font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      color: var(--ink) !important;
-      margin-bottom: 0 !important;
+      font-size: 0.94rem;
+      padding: 8px 12px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      margin-bottom: 10px;
     }
 
-    .parent-share-actions {
+    .funding-kit-email-body {
+      background: #FFFFFF;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: 'Playpen Sans', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .funding-kit-actions {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .parent-share-btn {
-      background: var(--cobalt);
-      color: var(--ink);
-      padding: 12px 18px;
-      font-size: 0.98rem;
-      min-height: 44px;
-    }
-
-    .share-status-pill {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--ink);
-      min-height: 1.2em;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-    }
-
-    .share-status-pill.is-visible {
-      opacity: 1;
-    }
-
-    .dancestash-final-card {
-      background: #F4FAFF;
-      display: grid;
-      grid-template-columns: auto 1.15fr 0.75fr;
-      gap: 20px;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    .dancestash-final-logo {
-      width: 96px;
-      height: 96px;
-      padding: 10px;
-      border-radius: 20px;
-      background: #FFFFFF;
-      border: 3px solid var(--ink);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .dancestash-final-copy p {
-      font-size: 0.95rem;
-      color: var(--ink-soft);
-      margin-bottom: 6px;
-    }
-
-    .dancestash-final-audience {
-      font-weight: 700;
-      color: var(--ink) !important;
-      margin-bottom: 0 !important;
-    }
-
-    .dancestash-final-cta-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .dancestash-final-btn {
-      background: #FFFFFF;
+    .funding-kit-copy-btn {
+      background: var(--lime);
       color: var(--ink);
-      padding: 12px 20px;
-      font-size: 0.98rem;
+      padding: 10px 18px;
+      font-size: 0.96rem;
       min-height: 44px;
     }
 
-    .dancestash-final-tagline {
+    .funding-kit-copy-status {
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
       font-size: 0.88rem;
+      color: var(--lime-dark);
+      min-height: 1.2em;
+    }
+
+    .funding-kit-footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px dashed rgba(20, 20, 20, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
       color: var(--ink-soft);
+    }
+
+    .funding-kit-book-link {
+      background: transparent;
+      border: none;
+      padding: 4px 0;
+      min-height: 44px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
     }
 
     /* Footer */
@@ -4170,13 +4503,21 @@
       }
     }
 
+    @media (max-width: 1060px) {
+      .topbar-nav {
+        display: none;
+      }
+
+      .topbar-menu-btn {
+        display: inline-flex;
+      }
+    }
+
     @media (max-width: 820px) {
 
       .hero-grid,
       .conversion-strip,
-      .impact-grid,
-      .parent-card,
-      .dancestash-final-card,
+      .tutorial-explainer-grid,
       .footer-inner {
         grid-template-columns: 1fr;
       }
@@ -4193,6 +4534,22 @@
       .hero-grid,
       .player-stage {
         grid-template-columns: minmax(0, 1fr);
+      }
+
+      .hero-grid {
+        padding: 20px 18px;
+      }
+
+      .conversion-strip {
+        padding: 22px 18px;
+      }
+
+      .booking-card {
+        padding: 18px 16px;
+      }
+
+      .tutorial-explainer {
+        padding: 20px 18px;
       }
 
       .player-stage {
@@ -4270,11 +4627,16 @@
         grid-template-columns: 1fr;
       }
 
-      .impact-card,
-      .testimonial-card,
-      .parent-card,
-      .dancestash-final-card {
-        padding: 20px;
+      .testimonial-card {
+        padding: 20px 18px;
+      }
+
+      .funding-kit-inner {
+        padding: 18px 16px;
+      }
+
+      .funding-kit-tabs {
+        grid-template-columns: 1fr;
       }
 
       .player-shell {
@@ -4309,6 +4671,114 @@
         min-width: 0;
         max-width: 100%;
         width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      .topbar-inner {
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .brand-pill {
+        font-size: 0.78rem;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
+        letter-spacing: 0.01em;
+        line-height: 1.08;
+      }
+
+      .brand-pill > span:last-child {
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 30px;
+        padding: 3px;
+        border-width: 2.5px;
+        box-shadow: 2px 2px 0px var(--tangerine);
+      }
+
+      .brand-mark-logo {
+        width: 17px;
+        height: 19px;
+      }
+
+      .topbar-actions {
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .topbar-cta-btn {
+        padding: 6px 9px;
+        font-size: 0.74rem;
+        border-width: 2.5px;
+        box-shadow: 2px 2px 0px var(--ink);
+        min-height: 38px;
+      }
+
+      .topbar-menu-btn {
+        min-width: 40px;
+        min-height: 38px;
+        padding: 6px 8px;
+        border-width: 2.5px;
+        box-shadow: 2px 2px 0px var(--ink);
+        font-size: 0.9rem;
+      }
+
+      .topbar-menu-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .btn-dpa-start {
+        width: 100%;
+        padding: 14px 16px;
+        font-size: 1.05rem;
+      }
+
+      .dpa-utility-bar {
+        padding: 9px 11px;
+      }
+
+      .star-badge,
+      .pill-toggle {
+        font-size: 0.82rem;
+        padding: 5px 10px;
+      }
+
+      .workshop-bridge-banner,
+      .player-post-session-bridge {
+        padding: 11px 12px;
+        font-size: 0.88rem;
+      }
+
+      .testimonial-cta,
+      .tutorial-primary-cta {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .brand-pill {
+        font-size: 0.72rem;
+      }
+
+      .topbar-cta-btn {
+        padding: 5px 7px;
+        font-size: 0.68rem;
       }
     }
 
@@ -4413,34 +4883,50 @@
 
   <!-- TOP BAR -->
   <header class="topbar">
-    <div class="container topbar-inner">
-      <a href="https://h4community.org" target="_blank" rel="noopener noreferrer" class="brand-pill">
-        <span class="brand-mark" aria-hidden="true">
-          <img class="brand-mark-logo" src="images/h4-logo-mark.svg" alt="" width="26" height="28" decoding="async" />
-        </span>
-        <span>H4 COMMUNITY · DANCE</span>
-      </a>
-
-      <div class="topbar-actions">
-        <div class="star-badge" aria-live="polite">
-          <svg class="star-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2.2L14.9 8.1L21.4 9.0L16.7 13.6L17.8 20.1L12 17.0L6.2 20.1L7.3 13.6L2.6 9.0L9.1 8.1L12 2.2Z"
-              fill="#FACC15" stroke="#141414" stroke-width="2.2" stroke-linejoin="round" />
-          </svg>
-          <span><span id="starCount">0</span> Classroom Stars</span>
-          <button type="button" class="star-reset-btn" id="resetStarsBtn" title="Reset classroom stars">Reset</button>
-        </div>
-
-        <button type="button" class="pill-toggle" id="calmMotionBtn" aria-pressed="false">
-          Calm Motion: OFF
-        </button>
-
-        <a href="#book-workshop" class="comic-btn" id="bookWorkshopTopCta"
-          data-select-interest="Hip-Hop &amp; Breaking Workshops"
-          style="background: var(--yellow); padding: 7px 16px; font-size: 0.9rem; border-width: 3.5px; box-shadow: 4px 4px 0px #141414;">
-          School Programs
+    <div class="container">
+      <div class="topbar-inner">
+        <a href="https://h4community.org" target="_blank" rel="noopener noreferrer" class="brand-pill">
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-mark-logo" src="images/h4-logo-mark.svg" alt="" width="26" height="28" decoding="async" />
+          </span>
+          <span>H4 COMMUNITY • DANCE</span>
         </a>
+
+        <nav class="topbar-nav" aria-label="Primary">
+          <ul class="topbar-nav-links">
+            <li><a href="#ten-grooves" class="topbar-nav-link" data-smooth-anchor>DPA Player</a></li>
+            <li><a href="#book-workshop" class="topbar-nav-link" data-smooth-anchor>Live Workshops</a></li>
+            <li><a href="#teacher-toolkit" class="topbar-nav-link" data-smooth-anchor>Free Teacher Toolkit</a></li>
+          </ul>
+          <span class="topbar-trust-badge">
+            <span class="topbar-trust-dot" aria-hidden="true"></span>
+            Ontario HPE Curriculum Aligned
+          </span>
+        </nav>
+
+        <div class="topbar-actions">
+          <a href="#book-workshop" class="comic-btn topbar-cta-btn" id="bookWorkshopTopCta" data-smooth-anchor>
+            See Live Workshops
+          </a>
+          <button type="button" class="topbar-menu-btn" id="topbarMenuBtn" aria-expanded="false"
+            aria-controls="topbarMobileDrawer">
+            <span aria-hidden="true">☰</span>
+            <span class="topbar-menu-label">Menu</span>
+          </button>
+        </div>
       </div>
+
+      <nav class="topbar-mobile-drawer" id="topbarMobileDrawer" aria-label="Mobile menu">
+        <ul class="topbar-mobile-links">
+          <li><a href="#ten-grooves" data-smooth-anchor><span>DPA Player</span><span aria-hidden="true">↓</span></a></li>
+          <li><a href="#book-workshop" data-smooth-anchor><span>Live Workshops</span><span aria-hidden="true">↓</span></a></li>
+          <li><a href="#teacher-toolkit" data-smooth-anchor><span>Free Teacher Toolkit</span><span aria-hidden="true">↓</span></a></li>
+        </ul>
+        <span class="topbar-trust-badge">
+          <span class="topbar-trust-dot" aria-hidden="true"></span>
+          Ontario HPE Curriculum Aligned
+        </span>
+      </nav>
     </div>
   </header>
 
@@ -4468,31 +4954,15 @@
           </h1>
 
           <p>
-            Get your students moving, smiling and building confidence—one beat at a time!
-          </p>
-          <p>
-            Created by <strong>H4 Community</strong> (How Hip Hop Helps), our free hip-hop movement breaks make Daily
-            Physical Activity fun and easy for everyone.
-          </p>
-          <p>
-            <strong>Teachers:</strong> Simply project this page, press <strong>DPA START</strong> and dance along with
-            your students. No dance experience needed. We'll take care of the moves and the music!
+            Turnkey movement breaks built for Ontario generalist teachers—no dance experience needed.
           </p>
 
           <div class="hero-cta-row">
             <button type="button" class="comic-btn btn-dpa-start" id="startRandomDpaBtn">
-              ▶ DPA START — 5-MIN RANDOM MIX
+              ▶ START 5-MIN RANDOMIZER
             </button>
-            <a href="#ten-grooves" class="comic-btn btn-secondary">
-              Explore All 10 Grooves ↓
-            </a>
           </div>
-          <p class="hero-microcopy">Five minutes of movement. A classroom full of energy.</p>
-          <p class="hero-school-shortcut">
-            <a href="#book-workshop" class="hero-shortcut-link" id="heroSchoolShortcut">
-              Want H4 to visit your school? Explore our school programs →
-            </a>
-          </p>
+          <p class="hero-microcopy">Or click any move below to try it with your class right now!</p>
         </div>
 
         <!-- Floor Kids Style Interactive Crew Stage -->
@@ -4527,12 +4997,31 @@
 
     <!-- 10 HIP-HOP GROOVES TUTORIAL LIBRARY -->
     <section class="section-wrap" id="ten-grooves" aria-labelledby="grooves-heading">
+      <!-- Relocated Classroom Utility Controls -->
+      <div class="dpa-utility-bar" aria-label="Classroom DPA controls">
+        <div class="dpa-utility-group">
+          <div class="star-badge" aria-live="polite">
+            <svg class="star-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2.2L14.9 8.1L21.4 9.0L16.7 13.6L17.8 20.1L12 17.0L6.2 20.1L7.3 13.6L2.6 9.0L9.1 8.1L12 2.2Z"
+                fill="#FACC15" stroke="#141414" stroke-width="2.2" stroke-linejoin="round" />
+            </svg>
+            <span><span id="starCount">0</span> Classroom Stars</span>
+            <button type="button" class="star-reset-btn" id="resetStarsBtn" title="Reset classroom stars">Reset</button>
+          </div>
+
+          <button type="button" class="pill-toggle" id="calmMotionBtn" aria-pressed="false">
+            Calm Motion: OFF
+          </button>
+        </div>
+        <span class="dpa-utility-hint">Complete a 5-min mix to earn a star!</span>
+      </div>
+
       <div class="section-head">
         <div>
-          <h2 id="grooves-heading">10 Moves. Endless Possibilities.</h2>
+          <h2 id="grooves-heading" tabindex="-1">10 Moves. Endless Possibilities.</h2>
           <p class="section-sub">
             Every great dancer starts with the basics! Explore the 10 foundational techniques of hip-hop, practise
-            them individually, or press <strong>DPA START</strong> to mix things up with a fun, five-minute dance break.
+            them individually, or press <strong>START 5-MIN RANDOMIZER</strong> to mix things up with a fun, five-minute dance break.
           </p>
           <p class="section-sub" style="margin-top: 4px; font-weight: 700; color: var(--ink);">
             There's no perfect way to dance. Find your rhythm, make it your own and keep moving!
@@ -4625,9 +5114,9 @@
             <p class="groove-desc">Teachers! Need help leading the dance warm-up? We'll help you learn the moves, step
               by step.</p>
           </div>
-          <a href="#teacher-tutorial-section" class="comic-btn groove-btn promo-cta" id="requestTutorialPromoCta"
-            data-select-interest="Free Teacher Tutorial">
-            <span>Request a Free Tutorial</span>
+          <a href="#teacher-toolkit" class="comic-btn groove-btn promo-cta" id="requestTutorialPromoCta"
+            data-smooth-anchor>
+            <span>See Free Teacher Toolkit</span>
             <span aria-hidden="true">↓</span>
           </a>
         </article>
@@ -4652,125 +5141,68 @@
       <div class="grooves-grid" id="vocabularyGrid">
         <!-- Dance vocabulary cards are rendered here by script -->
       </div>
+
+      <!-- Post-Move Grid Bridge Banner -->
+      <div class="workshop-bridge-banner" id="postGridWorkshopBridge">
+        <span>Kids loved moving? Want the pros to lead your Dance strand live in your gym?</span>
+        <a href="#book-workshop" class="workshop-bridge-link" id="postGridWorkshopBridgeLink" data-smooth-anchor>
+          See below ↓
+        </a>
+      </div>
     </section>
 
-    <!-- TEACHER CORNER (BELOW THE FOLD) -->
-    <section class="teacher-divider" aria-labelledby="teacher-heading">
-      <div class="section-head">
-        <div>
-          <span class="tag-chip" style="background: #FFFFFF; margin-bottom: 6px;">Teacher &amp; Principal Corner</span>
-          <h2 id="teacher-heading">Curriculum-Ready &amp; Board-Safe</h2>
-        </div>
-      </div>
-
-      <!-- Collapsible Ontario DPA & Privacy Compliance Accordion -->
-      <div class="compliance-box">
-        <button type="button" class="compliance-trigger" id="complianceBtn" aria-expanded="false"
-          aria-controls="compliancePanel">
-          <span>📋 Ontario DPA &amp; School Board Privacy Notes (Click to Expand)</span>
-          <span id="complianceArrow">▼</span>
-        </button>
-        <div class="compliance-panel" id="compliancePanel" hidden>
-          <ul class="compliance-list">
-            <li class="compliance-item">
-              <strong>Ontario 20-Minute Daily DPA Fit:</strong> Each 5-minute random groove session delivers
-              moderate-to-vigorous rhythmic movement that counts directly toward Ontario Daily Physical Activity (DPA)
-              goals across all divisions.
-            </li>
-            <li class="compliance-item">
-              <strong>100% Desk-Side Safe:</strong> All 10 foundational hip-hop grooves (Bounce, Rock, Hop, Slide,
-              Shift, Shake, Twist, Tick, Roll, Wave) stay within arm's reach beside student desks—no gym booking
-              required.
-            </li>
-            <li class="compliance-item">
-              <strong>Zero Student Data or Logins:</strong> Runs locally in the browser with zero cookies, zero student
-              accounts, zero camera access, and zero external video ads.
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Compact Free Online Tutorial Explanation -->
-      <div class="tutorial-explainer" id="teacher-tutorial-section" aria-labelledby="teacher-tutorial-heading">
-        <div class="tutorial-explainer-grid">
-          <div>
-            <span class="tag-chip" style="background: #FFEDD5; color: var(--ink);">
-              FREE ONLINE TUTORIAL · NO DANCE EXPERIENCE REQUIRED
-            </span>
-            <h3 id="teacher-tutorial-heading" tabindex="-1">Teachers, We've Got You!</h3>
-            <p class="tutorial-subhead">Build Your Confidence. Inspire Theirs.</p>
-            <p class="tutorial-explainer-lead">
-              Not quite ready to lead a dance warm-up? We can help! Our free online tutorial helps elementary school
-              educators bring more movement, music and creativity into their classrooms.
-            </p>
-            <div class="tutorial-cta-wrap">
-              <a href="#book-workshop" class="comic-btn tutorial-primary-cta" id="requestTutorialExplainerCta"
-                data-select-interest="Free Teacher Tutorial">
-                Request Your Free Teacher Tutorial
-              </a>
-            </div>
-          </div>
-
-          <div class="tutorial-bullets-box">
-            <p class="tutorial-bullets-title">Together, we'll help you:</p>
-            <ul class="tutorial-bullets">
-              <li>Learn the 10 foundational hip-hop moves.</li>
-              <li>Understand how to count and move to music.</li>
-              <li>Create your own classroom dance warm-up.</li>
-              <li>Feel more confident dancing with your students.</li>
-            </ul>
-            <p class="tutorial-bullets-closing">You don't have to be a dancer to inspire one.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Paid Workshop & Teacher Request Conversion Strip -->
+    <!-- UPGRADED DARK LIVE SCHOOL WORKSHOPS SECTION -->
+    <section class="teacher-divider" aria-labelledby="workshops-heading">
       <div class="conversion-strip" id="book-workshop">
         <div>
           <span class="tag-chip" style="background: var(--tangerine); color: var(--ink); margin-bottom: 10px;">
-            LIVE SCHOOL PROGRAMS · GTA &amp; ONTARIO
+            LIVE SCHOOL WORKSHOPS • GTA &amp; ONTARIO
           </span>
-          <h2 tabindex="-1">Want the Pros to Get Things Started?</h2>
-          <p>
-            Whether it's one workshop or a school-wide performance, we'll bring the music, moves and energy to your
-            school.
+          <h2 id="workshops-heading" tabindex="-1">Want the Pros to Lead Your Dance Strand Live?</h2>
+          <p class="conversion-lead">
+            Like Scientists in School—but with hip-hop! Use your classroom enrichment budget, ask your Parent Council, or split across your grade.
           </p>
-          <p class="conversion-subhead">Find what fits your school:</p>
-          <ul class="conversion-options">
-            <li>
+
+          <ul class="workshop-tiers">
+            <li class="workshop-tier-card">
               <span class="conversion-option-title">One Workshop</span>
-              <span class="conversion-option-desc">DPA, wellness and school spirit days.</span>
+              <span class="conversion-option-desc">High-energy DPA, wellness, and school spirit days.</span>
             </li>
-            <li>
+            <li class="workshop-tier-card workshop-tier-card--featured">
               <span class="conversion-option-title">Three Workshops</span>
-              <span class="conversion-option-desc">Bring your dance curriculum to life.</span>
+              <span class="conversion-option-desc">Full Ontario Dance strand taught, plus assessment rubrics and report card comments.</span>
             </li>
-            <li>
+            <li class="workshop-tier-card workshop-tier-card--residency">
               <span class="conversion-option-title">Multiple Sessions</span>
-              <span class="conversion-option-desc">Spring concerts, showcases and celebrations.</span>
+              <span class="conversion-option-desc">Curriculum-to-stage residency ending in a Friday family showcase.</span>
             </li>
           </ul>
-          <p class="conversion-closing">We can get you movin'!</p>
+
           <p class="conversion-contact">
-            Questions about rates? <a href="mailto:info@h4community.org">Email us!</a>
+            Questions? <a href="mailto:info@h4community.org">Email info@h4community.org</a>
           </p>
         </div>
 
         <div class="booking-card" id="bookingCard">
           <div class="signup-chooser" id="signupChooser">
-            <h3 id="signupChooserHeading" tabindex="-1">How can H4 help?</h3>
-            <button type="button" class="comic-btn signup-choice-btn signup-choice-btn-videos"
-              id="choiceFreeVideosBtn" data-interest-choice="Free Teacher Tutorial" aria-pressed="false">
-              Free Teacher Tutorial
-            </button>
+            <h3 id="signupChooserHeading" tabindex="-1">Bring H4 to Your Gym</h3>
+            <p class="booking-callout-pill">Use your classroom budget on dance—the kids will love it!</p>
+            <p class="booking-rate-line" id="workshopRateLine">
+              Starting at <span id="workshopStartingRate">$10/student</span> for one workshop • Fits class &amp; council budgets
+            </p>
             <button type="button" class="comic-btn signup-choice-btn signup-choice-btn-workshop"
               id="choiceWorkshopBtn" data-interest-choice="Hip-Hop &amp; Breaking Workshops" aria-pressed="false">
-              School Workshops &amp; Pricing
+              Check Availability &amp; Rates
             </button>
-            <button type="button" class="signup-choice-link" id="choiceLearnMoreBtn"
-              data-interest-choice="Other / Let's Explore" aria-pressed="false">
-              Other / Let's Explore
+            <button type="button" class="comic-btn funding-kit-btn" id="fundingKitBtn">
+              <span>Grab the Funding Request Kit</span>
+              <span class="funding-kit-sublabel">Principal &amp; Parent Council Template</span>
             </button>
+            <ul class="booking-trust-list">
+              <li>Board-Approved, VSS Cleared &amp; Insured</li>
+              <li>100% Ontario Curriculum Covered</li>
+              <li>Funded via classroom budgets, Parent Council, or split grades</li>
+            </ul>
           </div>
 
           <form id="workshopForm" class="signup-form-panel" method="POST" action=""
@@ -4779,9 +5211,9 @@
             <input type="hidden" id="inquiryTypeInput" name="inquiryType" value="" />
             <div class="signup-panel-header">
               <button type="button" class="signup-back-btn" id="changeChoiceBtn">
-                <span aria-hidden="true">←</span> Change choice
+                <span aria-hidden="true">←</span> Back to Workshop Options
               </button>
-              <h3 id="bookingFormHeading" tabindex="-1">How can H4 help?</h3>
+              <h3 id="bookingFormHeading" tabindex="-1">Check Availability &amp; Rates</h3>
             </div>
 
             <div class="form-field" id="programInterestField" hidden>
@@ -4933,7 +5365,7 @@
             <p class="teacher-form-note">H4 Community will email you about this request.</p>
             <div class="form-error" id="formError" role="alert" tabindex="-1" hidden></div>
             <button type="submit" class="comic-btn form-submit-btn" id="workshopSubmitBtn">
-              Email Me the Free Videos
+              Send Programming Inquiry
             </button>
           </form>
 
@@ -4951,42 +5383,15 @@
       </div>
     </section>
 
-    <!-- H4 IMPACT & CREDIBILITY -->
-    <section class="section-wrap impact-section" id="h4-impact" aria-labelledby="impact-heading">
-      <div class="impact-card">
-        <div class="impact-header">
-          <h2 id="impact-heading">Small Moves. Big Impact.</h2>
-          <p>
-            Over the past two years, H4 Community has helped bring dance, creativity and leadership opportunities to
-            school communities.
-          </p>
-        </div>
-
-        <div class="impact-grid">
-          <div class="impact-stat">
-            <span class="impact-number">40+</span>
-            <span class="impact-label">Schools Reached</span>
-          </div>
-          <div class="impact-stat">
-            <span class="impact-number">1,000+</span>
-            <span class="impact-label">Students Dancing</span>
-          </div>
-          <div class="impact-stat">
-            <span class="impact-number">40+</span>
-            <span class="impact-label">Mentors Trained</span>
-          </div>
-        </div>
-
-        <p class="impact-closing">
-          We're not just teaching dance. We're creating opportunities for young people to discover what they're
-          capable of.
-        </p>
-      </div>
-    </section>
-
-    <!-- PRINCIPAL TESTIMONIAL -->
+    <!-- SOCIAL PROOF & TRUST STRIP (DIRECTLY BELOW LIVE WORKSHOPS) -->
     <section class="section-wrap testimonial-section" id="principal-testimonial" aria-labelledby="testimonial-heading">
       <div class="testimonial-card">
+        <ul class="proof-trust-strip" aria-label="School board trust credentials">
+          <li class="proof-trust-badge"><span class="proof-trust-check" aria-hidden="true">✓</span>Board-Ready &amp; Insured</li>
+          <li class="proof-trust-badge"><span class="proof-trust-check" aria-hidden="true">✓</span>VSS Police Cleared</li>
+          <li class="proof-trust-badge"><span class="proof-trust-check" aria-hidden="true">✓</span>Ontario HPE Aligned</li>
+        </ul>
+
         <div class="testimonial-top-row">
           <span class="tag-chip" style="background: var(--lime); color: var(--ink);">
             TRUSTED BY SCHOOL LEADERS
@@ -5023,74 +5428,63 @@
       </div>
     </section>
 
-    <!-- PARENT ENGAGEMENT -->
-    <section class="section-wrap parent-section" id="for-families" aria-labelledby="parent-heading">
-      <div class="parent-card">
-        <div>
-          <span class="tag-chip" style="background: #FFEDD5; color: var(--ink); margin-bottom: 10px;">
-            FOR FAMILIES
-          </span>
-          <h2 id="parent-heading">Hey Parents! It's Your Turn to Learn.</h2>
-          <p>
-            Ask your child to show you their favourite hip-hop move!
-          </p>
-          <p>
-            These aren't just dance steps. They're opportunities to practise coordination, creativity, perseverance and
-            confidence.
-          </p>
-          <p>
-            Explore the moves together, put on some music and let your child become the teacher. Who knows? You might
-            learn a few new moves yourself!
-          </p>
-          <p class="parent-tagline">Keep Dancing. Keep Growing. Keep Having Fun.</p>
-        </div>
+    <!-- FREE TEACHER TOOLKIT (BOTTOM SAFETY NET) -->
+    <section class="section-wrap" id="teacher-toolkit" aria-labelledby="teacher-toolkit-heading">
+      <div class="tutorial-explainer" id="teacher-tutorial-section">
+        <div class="tutorial-explainer-grid">
+          <div>
+            <span class="tag-chip" style="background: #FFEDD5; color: var(--ink);">
+              FREE TEACHER TOOLKIT
+            </span>
+            <h2 id="teacher-toolkit-heading" tabindex="-1">Dreading teaching and grading the Dance strand? We've Got You.</h2>
+            <p class="tutorial-explainer-lead">
+              Not ready to book a live workshop yet? Start with our free step-by-step online teacher tutorial—built for Ontario generalist educators with zero dance background.
+            </p>
+            <div class="tutorial-cta-wrap">
+              <a href="#book-workshop" class="comic-btn tutorial-primary-cta" id="requestTutorialExplainerCta"
+                data-select-interest="Free Teacher Tutorial">
+                Email Me the Free Teacher Tutorial
+              </a>
+            </div>
+          </div>
 
-        <div class="parent-share-box">
-          <p class="parent-share-copy">
-            Want to see more dance opportunities at your child's school? Share H4 with their teacher or principal.
-          </p>
-          <div class="parent-share-actions">
-            <button type="button" class="comic-btn parent-share-btn" id="shareH4Btn">
-              Share H4 With Your School
-            </button>
-            <span class="share-status-pill" id="shareH4Status" role="status"></span>
+          <div class="tutorial-bullets-box">
+            <p class="tutorial-bullets-title">Inside your free teacher tutorial:</p>
+            <ul class="tutorial-bullets">
+              <li>Learn the 10 foundational hip-hop moves step by step.</li>
+              <li>Understand how to count and move comfortably to music.</li>
+              <li>Build a repeatable classroom warm-up with zero prep.</li>
+              <li>Feel confident leading your class—no dance background needed.</li>
+            </ul>
+            <p class="tutorial-bullets-closing">You don't have to be a dancer to inspire one.</p>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- DANCESTASH FINAL PROMOTIONAL CTA -->
-    <section class="section-wrap dancestash-final-section" id="dancestash-more" aria-labelledby="dancestash-final-heading">
-      <div class="dancestash-final-card">
-        <div class="dancestash-final-art">
-          <div class="promo-logo-frame dancestash-final-logo">
-            <img class="promo-logo-img" src="DanceStashLogo.png" alt="DanceStash logo" width="500" height="500"
-              loading="lazy" decoding="async" />
-          </div>
-        </div>
-        <div class="dancestash-final-copy">
-          <span class="tag-chip" style="background: #FFFFFF; color: var(--ink); margin-bottom: 8px;">
-            KEEP THE MOVEMENT GOING
-          </span>
-          <h2 id="dancestash-final-heading">Need More Moves?</h2>
-          <p>
-            Mastered the basics? Ready to try something new?
-          </p>
-          <p>
-            Discover DanceStash, explore new dance moves, challenge yourself and keep building your confidence—one move
-            at a time.
-          </p>
-          <p class="dancestash-final-audience">
-            Perfect for curious students, creative teachers and families who love to move.
-          </p>
-        </div>
-        <div class="dancestash-final-cta-col">
-          <a href="https://dancestash.space/" target="_blank" rel="noopener noreferrer"
-            class="comic-btn dancestash-final-btn" id="dancestashFinalCta"
-            aria-label="Explore DanceStash (opens in a new tab)">
-            Explore DanceStash →
-          </a>
-          <p class="dancestash-final-tagline">Keep Learning. Keep Moving. Keep Growing.</p>
+      <!-- Collapsible Ontario DPA & Privacy Compliance Accordion -->
+      <div class="compliance-box">
+        <button type="button" class="compliance-trigger" id="complianceBtn" aria-expanded="false"
+          aria-controls="compliancePanel">
+          <span>📋 Ontario DPA &amp; School Board Privacy Notes (Click to Expand)</span>
+          <span id="complianceArrow">▼</span>
+        </button>
+        <div class="compliance-panel" id="compliancePanel" hidden>
+          <ul class="compliance-list">
+            <li class="compliance-item">
+              <strong>Ontario 20-Minute Daily DPA Fit:</strong> Each 5-minute random groove session delivers
+              moderate-to-vigorous rhythmic movement that counts directly toward Ontario Daily Physical Activity (DPA)
+              goals across all divisions.
+            </li>
+            <li class="compliance-item">
+              <strong>100% Desk-Side Safe:</strong> All 10 foundational hip-hop grooves (Bounce, Rock, Hop, Slide,
+              Shift, Shake, Twist, Tick, Roll, Wave) stay within arm's reach beside student desks—no gym booking
+              required.
+            </li>
+            <li class="compliance-item">
+              <strong>Zero Student Data or Logins:</strong> Runs locally in the browser with zero cookies, zero student
+              accounts, zero camera access, and zero external video ads.
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -5141,6 +5535,95 @@
       <button type="button" class="analytics-notice-btn analytics-notice-btn--close" id="analyticsCloseBtn" hidden>Close</button>
     </div>
   </aside>
+
+  <!-- FUNDING REQUEST KIT NATIVE MODAL DIALOG -->
+  <dialog class="funding-kit-dialog" id="fundingKitDialog" closedby="any" aria-labelledby="fundingKitTitle">
+    <div class="funding-kit-inner">
+      <div class="funding-kit-header">
+        <div>
+          <span class="tag-chip" style="background: var(--lime); color: var(--ink);">
+            PRINCIPAL &amp; PARENT COUNCIL TEMPLATES
+          </span>
+          <h1 id="fundingKitTitle">Funding Request Kit</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="funding-kit-close-btn" id="fundingKitCloseBtn" aria-label="Close Funding Request Kit">
+            ✕ Close
+          </button>
+        </form>
+      </div>
+
+      <p class="funding-kit-intro">
+        Copy a ready-to-send email below to pitch an H4 Hip-Hop Dance workshop using your classroom enrichment budget or with support from your Parent Council.
+      </p>
+
+      <div class="funding-kit-tabs" role="tablist" aria-label="Funding request email templates">
+        <button type="button" class="funding-kit-tab" role="tab" id="fundingTabPrincipal"
+          aria-selected="true" aria-controls="fundingPanelPrincipal" tabindex="0">
+          Ask Your Principal (Classroom Budget)
+        </button>
+        <button type="button" class="funding-kit-tab" role="tab" id="fundingTabCouncil"
+          aria-selected="false" aria-controls="fundingPanelCouncil" tabindex="-1">
+          Ask Your Parent Council to Contribute
+        </button>
+      </div>
+
+      <section class="funding-kit-panel" role="tabpanel" id="fundingPanelPrincipal" aria-labelledby="fundingTabPrincipal">
+        <p class="funding-kit-subject" id="principalEmailSubject">
+          Subject: Dance workshop idea for my class
+        </p>
+        <div class="funding-kit-email-body" id="principalEmailBody">Hi [Principal's Name],
+
+I came across a free hip-hop DPA resource from H4 Community and tried it with my [Grade]s. The kids really enjoyed it, and I'd love to bring them in for a full workshop to help cover our Dance strand this term.
+
+They start at $10 per student for a single workshop, and their instructors are insured and VSS cleared. Would we be able to put some of our classroom workshop budget toward this, similar to how we do Scientists in School?
+
+Here is their site if you want to take a quick look: https://dance.h4community.org
+
+Let me know what you think.
+
+Thanks,
+[Your Name]</div>
+        <div class="funding-kit-actions">
+          <button type="button" class="comic-btn funding-kit-copy-btn" data-copy-template="principal">
+            Copy Email
+          </button>
+          <span class="funding-kit-copy-status" id="principalCopyStatus" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="funding-kit-panel" role="tabpanel" id="fundingPanelCouncil" aria-labelledby="fundingTabCouncil" hidden>
+        <p class="funding-kit-subject" id="councilEmailSubject">
+          Subject: Workshop idea for the next council meeting
+        </p>
+        <div class="funding-kit-email-body" id="councilEmailBody">Hi [Parent Council Chair / Team],
+
+I came across a free hip-hop DPA resource from H4 Community and tried it out with my [Grade] class. The kids had a great time with it, and I'd love for them to do a full workshop in the gym to help cover our Dance curriculum.
+
+Workshops start at $10 per student, and their team is insured and VSS cleared. Would council be open to funding this, or even splitting the cost alongside our classroom budget?
+
+Here is the site if you'd like to check it out: https://dance.h4community.org
+
+If this is something we could bring up at the next meeting, let me know if there is a form I should fill out.
+
+Thanks so much,
+[Your Name]</div>
+        <div class="funding-kit-actions">
+          <button type="button" class="comic-btn funding-kit-copy-btn" data-copy-template="council">
+            Copy Email
+          </button>
+          <span class="funding-kit-copy-status" id="councilCopyStatus" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <div class="funding-kit-footer">
+        <span>Have a date or grade group in mind?</span>
+        <button type="button" class="funding-kit-book-link" id="fundingKitBookBtn">
+          Check Availability &amp; Rates →
+        </button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- SMARTBOARD DPA PLAYER MODAL -->
   <div class="player-modal" id="playerModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="playerMoveTitle">
@@ -5349,6 +5832,13 @@
             <span id="upNextText">🎲 UP NEXT: Loading next random groove...</span>
           </div>
         </div>
+      </div>
+
+      <div class="player-post-session-bridge" id="playerPostSessionBridge" hidden>
+        <span>Kids loved moving? Want the pros to lead your Dance strand live in your gym?</span>
+        <button type="button" class="workshop-bridge-link" id="playerWorkshopBridgeBtn">
+          See below ↓
+        </button>
       </div>
 
       <div class="player-footer-controls">
@@ -7736,6 +8226,8 @@
         }, 2800);
       }
 
+      const playerPostSessionBridge = document.getElementById("playerPostSessionBridge");
+
       function finishSession() {
         stopLoops(true);
         playPauseBtn.textContent = "↻ Start Again";
@@ -7743,6 +8235,7 @@
         upNextBanner.classList.add("is-complete");
         upNextBanner.classList.remove("is-alert");
         upNextBanner.classList.remove("is-wildcard-next");
+        if (playerPostSessionBridge) playerPostSessionBridge.hidden = false;
         triggerConfetti();
         playVictoryFanfare();
         if (isVocabularyPracticeMode()) {
@@ -7970,6 +8463,7 @@
         playerStage.classList.remove("is-dance-party");
         upNextBanner.classList.remove("is-alert");
         upNextBanner.classList.remove("is-wildcard-next");
+        if (playerPostSessionBridge) playerPostSessionBridge.hidden = true;
         const confettiLayer = document.getElementById("confettiLayer");
         if (confettiLayer) confettiLayer.innerHTML = "";
         resetBeatTrackingState();
@@ -8047,6 +8541,7 @@
           }
           currentStageMediaKey = "";
         }
+        if (playerPostSessionBridge) playerPostSessionBridge.hidden = true;
         setAudioTipsVisible(!isAudioTipsDismissed());
         syncRestartControlVisibility();
         playerModal.classList.add("is-open");
@@ -8091,6 +8586,7 @@
         introSequenceQueue = [];
         playerStage.classList.remove("is-dance-party");
         upNextBanner.classList.remove("is-wildcard-next");
+        if (playerPostSessionBridge) playerPostSessionBridge.hidden = true;
         synthPausedBeatPos = 0;
         ownPausedBeatPos = 0;
         tapTimestamps = [];
@@ -8616,9 +9112,35 @@
         }
       }
 
+          const WORKSHOP_STARTING_RATE = "$10/student";
+          const workshopStartingRateEl = document.getElementById("workshopStartingRate");
+          if (workshopStartingRateEl) workshopStartingRateEl.textContent = WORKSHOP_STARTING_RATE;
+
           const bookWorkshopSection = document.getElementById("book-workshop");
           const bookingFormHeading = document.getElementById("bookingFormHeading");
-          const programHeading = bookWorkshopSection.querySelector("h2");
+          const programHeading = bookWorkshopSection ? bookWorkshopSection.querySelector("h2") : null;
+          const topbarMenuBtn = document.getElementById("topbarMenuBtn");
+          const topbarMobileDrawer = document.getElementById("topbarMobileDrawer");
+
+          function closeMobileMenu() {
+            if (!topbarMenuBtn || !topbarMobileDrawer) return;
+            topbarMobileDrawer.classList.remove("is-open");
+            topbarMenuBtn.setAttribute("aria-expanded", "false");
+          }
+
+          if (topbarMenuBtn && topbarMobileDrawer) {
+            topbarMenuBtn.addEventListener("click", () => {
+              const nextOpen = !topbarMobileDrawer.classList.contains("is-open");
+              topbarMobileDrawer.classList.toggle("is-open", nextOpen);
+              topbarMenuBtn.setAttribute("aria-expanded", String(nextOpen));
+            });
+            document.addEventListener("keydown", (event) => {
+              if (event.key === "Escape" && topbarMobileDrawer.classList.contains("is-open")) {
+                closeMobileMenu();
+                topbarMenuBtn.focus({ preventScroll: true });
+              }
+            });
+          }
 
           function focusBelowHeader(target) {
             if (!target) return;
@@ -8629,11 +9151,29 @@
             target.focus({ preventScroll: true });
           }
 
+          function resolveAnchorFocusTarget(section) {
+            if (!section) return null;
+            return section.querySelector("h2[tabindex], h3[tabindex]") || section;
+          }
+
+          document.querySelectorAll("[data-smooth-anchor]").forEach((anchor) => {
+            anchor.addEventListener("click", (event) => {
+              const href = anchor.getAttribute("href") || "";
+              if (!href.startsWith("#") || href.length < 2) return;
+              const targetSection = document.getElementById(href.slice(1));
+              if (!targetSection) return;
+              event.preventDefault();
+              closeMobileMenu();
+              focusBelowHeader(resolveAnchorFocusTarget(targetSection));
+            });
+          });
+
           document.querySelectorAll("[data-select-interest]").forEach((cta) => {
             cta.addEventListener("click", (event) => {
               const interest = cta.getAttribute("data-select-interest");
               if (!interest) return;
               event.preventDefault();
+              closeMobileMenu();
               const form = window.__h4TeacherForm;
               if (!form || form.isSending()) return;
               form.selectInterest(interest, { focus: false });
@@ -8641,76 +9181,143 @@
             });
           });
 
-          const heroSchoolShortcut = document.getElementById("heroSchoolShortcut");
-          if (heroSchoolShortcut && bookWorkshopSection) {
-            heroSchoolShortcut.addEventListener("click", (event) => {
-              event.preventDefault();
-              if (window.__h4TeacherForm?.isSending()) return;
-              focusBelowHeader(programHeading);
+          const playerWorkshopBridgeBtn = document.getElementById("playerWorkshopBridgeBtn");
+          if (playerWorkshopBridgeBtn && bookWorkshopSection) {
+            playerWorkshopBridgeBtn.addEventListener("click", () => {
+              closePlayer();
+              focusBelowHeader(programHeading || bookWorkshopSection);
             });
           }
 
-          const shareH4Btn = document.getElementById("shareH4Btn");
-          const shareH4Status = document.getElementById("shareH4Status");
-          if (shareH4Btn && shareH4Status) {
-            const SHARE_URL = "https://dance.h4community.org/";
-            let shareTimer = null;
-            let lastShareMsg = "";
+          // Funding Request Kit Native Dialog & Copyable Templates
+          const fundingKitBtn = document.getElementById("fundingKitBtn");
+          const fundingKitDialog = document.getElementById("fundingKitDialog");
+          const fundingKitBookBtn = document.getElementById("fundingKitBookBtn");
+          const fundingTabs = Array.from(document.querySelectorAll(".funding-kit-tab"));
 
-            function setShareStatus(message) {
-              clearTimeout(shareTimer);
-              const nextMsg = message === lastShareMsg ? `${message}\u00A0` : message;
-              lastShareMsg = message;
-              shareH4Status.classList.remove("is-visible");
-              shareH4Status.textContent = "";
-              requestAnimationFrame(() => {
-                shareH4Status.textContent = nextMsg;
-                shareH4Status.classList.add("is-visible");
-              });
-              shareTimer = setTimeout(() => {
-                shareH4Status.classList.remove("is-visible");
-                shareH4Status.textContent = "";
-              }, 3500);
-            }
+          function activateFundingTab(selectedTab, shouldFocus = false) {
+            fundingTabs.forEach((tab) => {
+              const isSelected = tab === selectedTab;
+              tab.setAttribute("aria-selected", String(isSelected));
+              tab.tabIndex = isSelected ? 0 : -1;
+              const panelId = tab.getAttribute("aria-controls");
+              const panel = panelId ? document.getElementById(panelId) : null;
+              if (panel) panel.hidden = !isSelected;
+            });
+            if (shouldFocus) selectedTab.focus();
+          }
 
-            function legacyCopy(text) {
-              const previousFocus = document.activeElement;
-              const field = Object.assign(document.createElement("textarea"), { value: text });
-              field.setAttribute("readonly", "");
-              field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-              document.body.append(field);
-              field.select();
-              try {
-                return document.execCommand("copy");
-              } finally {
-                field.remove();
-                previousFocus?.focus({ preventScroll: true });
+          fundingTabs.forEach((tab, idx) => {
+            tab.addEventListener("click", () => activateFundingTab(tab, false));
+            tab.addEventListener("keydown", (event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                event.preventDefault();
+                const delta = event.key === "ArrowRight" ? 1 : -1;
+                const nextTab = fundingTabs[(idx + delta + fundingTabs.length) % fundingTabs.length];
+                activateFundingTab(nextTab, true);
               }
-            }
+            });
+          });
 
-            shareH4Btn.addEventListener("click", async () => {
-              if (navigator.share) {
-                try {
-                  await navigator.share({
-                    title: "H4 Dance DPA — Free 5-Minute Hip-Hop Movement Breaks",
-                    text: "Check out H4 Community's free 5-minute hip-hop movement breaks and school programs!",
-                    url: SHARE_URL
-                  });
-                  setShareStatus("Thanks for sharing H4!");
-                  return;
-                } catch (err) {
-                  if (err && err.name === "AbortError") return;
-                }
-              }
+          function fallbackCopyText(text) {
+            const previousFocus = document.activeElement;
+            const field = Object.assign(document.createElement("textarea"), { value: text });
+            field.setAttribute("readonly", "");
+            field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+            document.body.append(field);
+            field.select();
+            try {
+              return document.execCommand("copy");
+            } finally {
+              field.remove();
+              previousFocus?.focus?.({ preventScroll: true });
+            }
+          }
+
+          const templateMap = {
+            principal: {
+              subjectId: "principalEmailSubject",
+              bodyId: "principalEmailBody",
+              statusId: "principalCopyStatus"
+            },
+            council: {
+              subjectId: "councilEmailSubject",
+              bodyId: "councilEmailBody",
+              statusId: "councilCopyStatus"
+            }
+          };
+
+          document.querySelectorAll("[data-copy-template]").forEach((btn) => {
+            let clearTimer = null;
+            btn.addEventListener("click", async () => {
+              const key = btn.getAttribute("data-copy-template");
+              const cfg = templateMap[key];
+              if (!cfg) return;
+              const subjectText = (document.getElementById(cfg.subjectId)?.textContent || "").trim();
+              const bodyText = (document.getElementById(cfg.bodyId)?.textContent || "").trim();
+              const fullText = `${subjectText}\n\n${bodyText}`;
+              const statusEl = document.getElementById(cfg.statusId);
+              let copied = false;
               try {
-                await navigator.clipboard.writeText(SHARE_URL);
-                setShareStatus(`Link copied! Share ${SHARE_URL}`);
-              } catch {
-                if (legacyCopy(SHARE_URL)) {
-                  setShareStatus(`Link copied! Share ${SHARE_URL}`);
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                  await navigator.clipboard.writeText(fullText);
+                  copied = true;
                 } else {
-                  setShareStatus(`Share link: ${SHARE_URL}`);
+                  copied = fallbackCopyText(fullText);
                 }
+              } catch {
+                copied = fallbackCopyText(fullText);
+              }
+              if (statusEl) {
+                clearTimeout(clearTimer);
+                statusEl.textContent = copied
+                  ? "✓ Copied! Ready to paste into your email."
+                  : "Select the email text above to copy.";
+                clearTimer = setTimeout(() => {
+                  statusEl.textContent = "";
+                }, 4000);
+              }
+            });
+          });
+
+          if (fundingKitBtn && fundingKitDialog) {
+            fundingKitBtn.addEventListener("click", () => {
+              if (typeof fundingKitDialog.showModal === "function") {
+                fundingKitDialog.showModal();
+              } else {
+                fundingKitDialog.setAttribute("open", "");
+              }
+            });
+
+            fundingKitDialog.addEventListener("close", () => {
+              fundingKitDialog.returnValue = "";
+            });
+
+            if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+              const isOutsideDialog = (e) => {
+                const r = fundingKitDialog.getBoundingClientRect();
+                return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+              };
+              let pressedOutside = false;
+              fundingKitDialog.addEventListener("pointerdown", (e) => {
+                pressedOutside = isOutsideDialog(e);
+              });
+              fundingKitDialog.addEventListener("pointerup", (e) => {
+                if (pressedOutside && isOutsideDialog(e) && fundingKitDialog.open) {
+                  fundingKitDialog.close();
+                }
+              });
+            }
+          }
+
+          if (fundingKitBookBtn && fundingKitDialog) {
+            fundingKitBookBtn.addEventListener("click", () => {
+              if (typeof fundingKitDialog.close === "function") fundingKitDialog.close();
+              else fundingKitDialog.removeAttribute("open");
+              const form = window.__h4TeacherForm;
+              if (form && !form.isSending()) {
+                form.selectInterest("Hip-Hop & Breaking Workshops", { focus: false });
+                focusBelowHeader(bookingFormHeading);
               }
             });
           }

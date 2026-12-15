@@ -288,7 +288,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     gridAudit.desc,
     "Teachers! Need help leading the dance warm-up? We'll help you learn the moves, step by step."
   );
-  assert.equal(gridAudit.ctaText, "Request a Free Tutorial ↓");
+  assert.equal(gridAudit.ctaText, "See Free Teacher Toolkit ↓");
   assert.ok(gridAudit.ctaHeight >= 44, `Expected CTA height >= 44px, got ${gridAudit.ctaHeight}`);
   assert.equal(gridAudit.hasSoloIdxOnPromo, false, "Promo cards must be excluded from solo dance triggers");
   assert.equal(gridAudit.svgAriaHidden, "true", "Decorative SVG must have aria-hidden='true'");
@@ -314,27 +314,82 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   const deskGridShot = await cdp.send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(SCREENSHOT_DIR, "desktop-grid-promos.png"), Buffer.from(deskGridShot.data, "base64"));
 
-  // 2. Direct visit starts with no choice selected; topbar & tutorial CTAs open matching paths directly
+  // 2. Direct visit starts with no choice selected; value-first order, upgraded Live Workshops copy, Funding Kit modal, and post-grid bridge
   const directState = await evalInPage(cdp, `
     const form = document.getElementById("workshopForm");
     const configuredEndpoint = (form.getAttribute("data-endpoint") || "").trim();
+    const heroRect = document.querySelector(".hero").getBoundingClientRect();
+    const groovesRect = document.getElementById("ten-grooves").getBoundingClientRect();
+    const vocabRect = document.getElementById("dance-vocabulary").getBoundingClientRect();
+    const bridgeRect = document.getElementById("postGridWorkshopBridge").getBoundingClientRect();
+    const workshopRect = document.getElementById("book-workshop").getBoundingClientRect();
+    const proofRect = document.getElementById("principal-testimonial").getBoundingClientRect();
+    const toolkitRect = document.getElementById("teacher-toolkit").getBoundingClientRect();
+    const fullPageText = document.body.textContent.replace(/\\s+/g, " ");
     return {
       configuredEndpoint,
       selectedInterest: window.__h4TeacherForm.getSelectedInquiryType(),
       chooserVisible: !document.getElementById("signupChooser").hidden,
       formHidden: form.hidden,
-      choiceTexts: [...document.querySelectorAll("#signupChooser [data-interest-choice]")].map((b) => b.textContent.trim())
+      choiceTexts: [...document.querySelectorAll("#signupChooser [data-interest-choice]")].map((b) => b.textContent.trim()),
+      fundingKitBtnText: document.getElementById("fundingKitBtn")?.textContent.replace(/\\s+/g, " ").trim(),
+      rateLine: document.getElementById("workshopRateLine")?.textContent.replace(/\\s+/g, " ").trim(),
+      removedSectionsGone: !document.getElementById("h4-impact") &&
+        !document.getElementById("for-families") &&
+        !document.getElementById("dancestash-more"),
+      valueFirstOrder: heroRect.top < groovesRect.top &&
+        groovesRect.top < vocabRect.top &&
+        vocabRect.top < bridgeRect.top &&
+        bridgeRect.top < workshopRect.top &&
+        workshopRect.top < proofRect.top &&
+        proofRect.top < toolkitRect.top,
+      hasFalseFundingClaim: /\\$0\\s+school\\s+budget|100%\\s+parent\\s+council\\s+funded/i.test(fullPageText)
     };
   `);
   assert.match(directState.configuredEndpoint, /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/);
   assert.equal(directState.selectedInterest, "", "Direct visit must start with no choice selected");
-  assert.equal(directState.chooserVisible, true, "Three choices must show up front on direct visit");
+  assert.equal(directState.chooserVisible, true, "Workshop CTA card must show up front on direct visit");
   assert.equal(directState.formHidden, true, "Form fields must stay hidden until a choice is selected");
-  assert.deepEqual(directState.choiceTexts, [
-    "Free Teacher Tutorial",
-    "School Workshops & Pricing",
-    "Other / Let's Explore"
-  ]);
+  assert.deepEqual(directState.choiceTexts, ["Check Availability & Rates"]);
+  assert.equal(directState.fundingKitBtnText, "Grab the Funding Request Kit Principal & Parent Council Template");
+  assert.equal(
+    directState.rateLine,
+    "Starting at $10/student for one workshop • Fits class & council budgets"
+  );
+  assert.equal(directState.removedSectionsGone, true, "Impact, Parents, and bottom DanceStash bloat sections must be removed");
+  assert.equal(directState.valueFirstOrder, true, "Sections must follow value-first conversion order");
+  assert.equal(directState.hasFalseFundingClaim, false, "Must never claim $0 school budget or 100% Parent Council funded");
+
+  // Funding Request Kit modal opens, switches between Principal & Parent Council tabs, copies email, and closes cleanly
+  const fundingKitAudit = await evalInPage(cdp, `
+    const dialog = document.getElementById("fundingKitDialog");
+    document.getElementById("fundingKitBtn").click();
+    const opened = dialog.open === true;
+    const principalVisible = !document.getElementById("fundingPanelPrincipal").hidden &&
+      document.getElementById("fundingPanelCouncil").hidden;
+    const principalText = document.getElementById("fundingPanelPrincipal").textContent;
+    document.querySelector('[data-copy-template="principal"]').click();
+    await new Promise((r) => setTimeout(r, 80));
+    const principalStatus = document.getElementById("principalCopyStatus").textContent.trim();
+    document.getElementById("fundingTabCouncil").click();
+    const councilVisible = document.getElementById("fundingPanelPrincipal").hidden &&
+      !document.getElementById("fundingPanelCouncil").hidden;
+    const councilText = document.getElementById("fundingPanelCouncil").textContent;
+    document.getElementById("fundingKitCloseBtn").click();
+    const closed = dialog.open === false;
+    return { opened, principalVisible, principalText, principalStatus, councilVisible, councilText, closed };
+  `);
+  assert.equal(fundingKitAudit.opened, true, "Funding Request Kit modal must open");
+  assert.equal(fundingKitAudit.principalVisible, true, "Principal template tab must be active initially");
+  assert.ok(fundingKitAudit.principalText.includes("Subject: Dance workshop idea for my class"));
+  assert.ok(fundingKitAudit.principalText.includes("Scientists in School"));
+  assert.ok(fundingKitAudit.principalText.includes("$10 per student"));
+  assert.ok(fundingKitAudit.principalStatus.length > 0, "Copy Email button must show confirmation feedback");
+  assert.equal(fundingKitAudit.councilVisible, true, "Parent Council template tab must switch cleanly");
+  assert.ok(fundingKitAudit.councilText.includes("Subject: Workshop idea for the next council meeting"));
+  assert.ok(fundingKitAudit.councilText.includes("Parent Council"));
+  assert.ok(fundingKitAudit.councilText.includes("$10 per student"));
+  assert.equal(fundingKitAudit.closed, true, "Funding Request Kit modal must close cleanly");
 
   const conversionCopy = await evalInPage(cdp, `
     const strip = document.getElementById("book-workshop");
@@ -342,38 +397,42 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     return {
       heading: strip.querySelector("h2")?.textContent.trim(),
       text: strip.textContent.replace(/\\s+/g, " ").trim(),
-      hasRemovedCta: Boolean(document.getElementById("planProgrammingCta")),
+      hasRemovedCta: Boolean(document.getElementById("choiceFreeVideosBtn") || document.getElementById("choiceLearnMoreBtn")),
       contactHref: contactLink?.getAttribute("href"),
       contactText: contactLink?.textContent.trim()
     };
   `);
-  assert.equal(conversionCopy.heading, "Want the Pros to Get Things Started?");
-  assert.equal(conversionCopy.hasRemovedCta, false);
+  assert.equal(conversionCopy.heading, "Want the Pros to Lead Your Dance Strand Live?");
+  assert.equal(conversionCopy.hasRemovedCta, false, "Duplicate tutorial & vague explore buttons must be removed from dark workshop card");
   assert.equal(conversionCopy.contactHref, "mailto:info@h4community.org");
-  assert.equal(conversionCopy.contactText, "Email us!");
-  assert.ok(conversionCopy.text.includes("Questions about rates? Email us!"), "Conversion contact copy must match organization-first CTA");
   for (const phrase of [
-    "LIVE SCHOOL PROGRAMS · GTA & ONTARIO",
-    "Whether it's one workshop or a school-wide performance, we'll bring the music, moves and energy to your school.",
-    "Find what fits your school:",
+    "LIVE SCHOOL WORKSHOPS • GTA & ONTARIO",
+    "Like Scientists in School—but with hip-hop!",
     "One Workshop",
-    "DPA, wellness and school spirit days.",
+    "High-energy DPA, wellness, and school spirit days.",
     "Three Workshops",
-    "Bring your dance curriculum to life.",
+    "Full Ontario Dance strand taught, plus assessment rubrics and report card comments.",
     "Multiple Sessions",
-    "Spring concerts, showcases and celebrations.",
-    "We can get you movin'!"
+    "Curriculum-to-stage residency ending in a Friday family showcase.",
+    "Bring H4 to Your Gym",
+    "Use your classroom budget on dance—the kids will love it!",
+    "Starting at $10/student for one workshop • Fits class & council budgets",
+    "Board-Approved, VSS Cleared & Insured"
   ]) {
     assert.ok(conversionCopy.text.includes(phrase), `Conversion section missing: ${phrase}`);
   }
 
-  // Topbar workshop CTA opens Request Workshop Dates directly
+  // Topbar CTA smooth-scrolls to #book-workshop, and clicking Check Availability & Rates opens the inline workshop form
   const topCtaResult = await evalInPage(cdp, `
     document.body.classList.add("calm-motion");
     document.getElementById("bookWorkshopTopCta").click();
     await new Promise((r) => setTimeout(r, 150));
+    const topbarScrolledToWorkshops = document.activeElement?.id === "workshops-heading";
+    document.getElementById("choiceWorkshopBtn").click();
+    await new Promise((r) => setTimeout(r, 100));
     document.body.classList.remove("calm-motion");
     return {
+      topbarScrolledToWorkshops,
       selectedInterest: window.__h4TeacherForm.getSelectedInquiryType(),
       heading: document.getElementById("bookingFormHeading").textContent.trim(),
       submitText: document.getElementById("workshopSubmitBtn").textContent.trim(),
@@ -381,13 +440,14 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
       optionalClosed: !document.getElementById("optionalWorkshopDetails").open
     };
   `);
+  assert.equal(topCtaResult.topbarScrolledToWorkshops, true, "Topbar See Live Workshops must smooth-scroll to Live Workshops heading");
   assert.equal(topCtaResult.selectedInterest, "Hip-Hop & Breaking Workshops");
-  assert.equal(topCtaResult.heading, "Plan School Programming");
-  assert.equal(topCtaResult.submitText, "Send Programming Inquiry");
+  assert.equal(topCtaResult.heading, "Check Availability & Rates");
+  assert.equal(topCtaResult.submitText, "Check Availability & Rates");
   assert.equal(topCtaResult.schoolDisabledInitially, true, "School picker must be disabled until board is selected");
   assert.equal(topCtaResult.optionalClosed, true, "Optional workshop details must start collapsed");
 
-  // Fill workshop fields (name, email, role, TCDSB board, school, optional details), then click Free Tutorial CTA
+  // Fill workshop fields (name, email, role, TCDSB board, school, optional details), then click Free Teacher Toolkit CTA
   const navResult = await evalInPage(cdp, `
     const update = (el, type, val) => {
       el.value = val;
@@ -403,7 +463,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     document.getElementById("teacherPhone").value = "416-555-0199";
     document.getElementById("teacherInstagram").value = "@h4dance";
     document.body.classList.add("calm-motion");
-    document.getElementById("requestTutorialPromoCta").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     await new Promise((r) => setTimeout(r, 200));
     const topbarBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
     const formHeading = document.getElementById("bookingFormHeading");
@@ -441,11 +501,10 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   assert.equal(navResult.workshopBoardDidNotCarryOver, true, "Workshop school must not carry over to Free Videos");
   assert.equal(navResult.formHeadingFocused, true, "Free tutorial CTA must focus the form heading");
   assert.equal(navResult.headingVisibleBelowTopbar, true, "Form heading must land visibly below sticky header");
-  assert.equal(navResult.formHeadingText, "Request Your Free Teacher Tutorial");
-  assert.ok(navResult.explainerText.includes("Teachers, We've Got You!"));
-  assert.ok(navResult.explainerText.includes("Learn the 10 foundational hip-hop moves."));
-  assert.ok(navResult.explainerText.includes("Request Your Free Teacher Tutorial"));
-  assert.equal(navResult.submitText, "Request Free Tutorial");
+  assert.equal(navResult.formHeadingText, "Get Your Free Teacher Tutorial");
+  assert.ok(navResult.explainerText.includes("Dreading teaching and grading the Dance strand? We've Got You."));
+  assert.ok(navResult.explainerText.includes("Email Me the Free Teacher Tutorial"));
+  assert.equal(navResult.submitText, "Email Me the Free Teacher Tutorial");
 
   // Capture Desktop Tutorial Explanation + Preselected Form screenshot
   const deskFormShot = await cdp.send("Page.captureScreenshot", { format: "png" });
@@ -518,17 +577,15 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     window.__h4TeacherForm.selectBoardById("other");
     const otherHidesSchoolPicker = document.getElementById("schoolPicker").hidden && document.getElementById("schoolName").required;
     update(document.getElementById("schoolName"), "input", "St. Custom Academy");
-    // Switch Workshop -> Learn More -> Workshop: manual school name must be preserved
-    document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceLearnMoreBtn").click();
-    document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceWorkshopBtn").click();
+    // Switch Workshop -> Learn More (via dropdown) -> Workshop: manual school name must be preserved
+    update(document.getElementById("programInterestSelect"), "change", "Other / Let's Explore");
+    update(document.getElementById("programInterestSelect"), "change", "Hip-Hop & Breaking Workshops");
     const manualPreservedAcrossLearnMore = document.getElementById("boardId").value === "other" &&
       !document.getElementById("manualSchoolField").hidden &&
       document.getElementById("schoolName").value === "St. Custom Academy";
-    // Switch Workshop -> Free Videos: manual school must NOT carry over to Free Videos
+    // Switch Workshop -> Free Videos (via bottom Free Teacher Toolkit CTA): manual school must NOT carry over to Free Videos
     document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceFreeVideosBtn").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     const manualIsolatedFromFreeVideos = document.getElementById("boardId").value === "" &&
       document.getElementById("schoolName").value === "";
     // Switch back to Workshop: manual school still intact
@@ -584,7 +641,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   // must NOT submit hidden fields, and retry flow (fail-network -> fail-500 -> timeout -> ok) must reuse same submissionKey
   await evalInPage(cdp, `
     document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceFreeVideosBtn").click();
+    document.getElementById("requestTutorialExplainerCta").click();
   `);
   srv.setMode("fail-network");
   const failNet = await evalInPage(cdp, `
@@ -661,7 +718,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   const parentQueued = await evalInPage(cdp, `
     const update = (el, type, val) => { el.value = val; el.dispatchEvent(new Event(type, { bubbles: true })); };
     document.getElementById("formEditBtn").click();
-    document.getElementById("choiceFreeVideosBtn").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     update(document.getElementById("teacherName"), "input", "Jordan Parent");
     update(document.getElementById("teacherEmail"), "input", "parent@example.org");
     update(document.getElementById("signupRole"), "change", "Parent / Caregiver");
@@ -698,9 +755,8 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     document.getElementById("optionalWorkshopDetails").open = true;
     document.querySelector('[name=grades][value="7"]').checked = true;
     document.getElementById("teacherPhone").value = "416-555-0111";
-    // Switch to Learn More without losing name, email, role
-    document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceLearnMoreBtn").click();
+    // Switch to Learn More via program dropdown without losing name, email, role
+    update(document.getElementById("programInterestSelect"), "change", "Other / Let's Explore");
     const submitLabel = document.getElementById("workshopSubmitBtn").textContent.trim();
     const preserved = document.getElementById("teacherName").value === "Mr. Alex Patel" &&
       document.getElementById("teacherEmail").value === "alex@example.org" &&
@@ -763,7 +819,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     get("teacherEmail").focus();
     get("changeChoiceBtn").click();
     get("formEditBtn").click();
-    get("requestTutorialPromoCta").click();
+    get("requestTutorialExplainerCta").click();
     window.__h4TeacherForm.selectBoardById("other");
     form.requestSubmit();
     const pending = form.getAttribute("aria-busy") === "true" &&
@@ -811,11 +867,13 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     await new Promise((r) => setTimeout(r, 150));
     const open = document.getElementById("playerModal").classList.contains("is-open");
     const title = document.getElementById("playerMoveTitle").textContent.trim();
+    const bridgeHiddenDuringPlay = document.getElementById("playerPostSessionBridge").hidden;
     document.getElementById("closeModalBtn").click();
-    return { open, title };
+    return { open, title, bridgeHiddenDuringPlay };
   `);
   assert.equal(practiceCheck.open, true, "Practice mode must open for Wave");
   assert.ok(practiceCheck.title.includes("WAVE"));
+  assert.equal(practiceCheck.bridgeHiddenDuringPlay, true, "Post-player workshop bridge must stay hidden during active playback");
 
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: 1280, height: 720, deviceScaleFactor: 1, mobile: false
@@ -881,10 +939,10 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   const mobPromosShot = await cdp.send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(SCREENSHOT_DIR, "mobile-promos.png"), Buffer.from(mobPromosShot.data, "base64"));
 
-  // Tap actual Free Tutorial promo button on mobile and capture screenshot IMMEDIATELY before any manual scrolling
+  // Tap actual Free Teacher Toolkit CTA on mobile and capture screenshot IMMEDIATELY before any manual scrolling
   const mobileTutorialLanding = await evalInPage(cdp, `
     document.body.classList.add("calm-motion");
-    document.getElementById("requestTutorialPromoCta").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     await new Promise((r) => setTimeout(r, 200));
     const topbarBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
     const heading = document.getElementById("bookingFormHeading");
@@ -903,7 +961,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   const mobTutorialLandingShot = await cdp.send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(SCREENSHOT_DIR, "mobile-tutorial-cta-landing.png"), Buffer.from(mobTutorialLandingShot.data, "base64"));
   assert.equal(mobileTutorialLanding.interest, "Free Teacher Tutorial");
-  assert.equal(mobileTutorialLanding.headingText, "Request Your Free Teacher Tutorial");
+  assert.equal(mobileTutorialLanding.headingText, "Get Your Free Teacher Tutorial");
   assert.equal(mobileTutorialLanding.focused, true, "Mobile free tutorial button must focus the form heading");
   assert.equal(
     mobileTutorialLanding.visibleBelowTopbar,
@@ -918,26 +976,24 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     document.getElementById("bookWorkshopTopCta").click();
     await new Promise((r) => setTimeout(r, 200));
     const topbarBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
-    const heading = document.getElementById("bookingFormHeading");
+    const heading = document.getElementById("workshops-heading");
     const rect = heading.getBoundingClientRect();
     const activeId = document.activeElement?.id || "";
     document.body.classList.remove("calm-motion");
     return {
-      interest: window.__h4TeacherForm.getSelectedInquiryType(),
       headingText: heading.textContent.trim(),
-      focused: activeId === "bookingFormHeading",
+      focused: activeId === "workshops-heading",
       visibleBelowTopbar: rect.top >= topbarBottom - 2 && rect.bottom <= window.innerHeight,
       rectTop: Math.round(rect.top),
       topbarBottom: Math.round(topbarBottom)
     };
   `);
-  assert.equal(mobileWorkshopLanding.interest, "Hip-Hop & Breaking Workshops");
-  assert.equal(mobileWorkshopLanding.headingText, "Plan School Programming");
-  assert.equal(mobileWorkshopLanding.focused, true, "Mobile workshop button must focus the form heading");
+  assert.equal(mobileWorkshopLanding.headingText, "Want the Pros to Lead Your Dance Strand Live?");
+  assert.equal(mobileWorkshopLanding.focused, true, "Mobile topbar workshop button must focus the Live Workshops heading");
   assert.equal(
     mobileWorkshopLanding.visibleBelowTopbar,
     true,
-    `Mobile Workshop heading must be visible below sticky header (top=${mobileWorkshopLanding.rectTop}, topbarBottom=${mobileWorkshopLanding.topbarBottom})`
+    `Mobile Live Workshops heading must be visible below sticky header (top=${mobileWorkshopLanding.rectTop}, topbarBottom=${mobileWorkshopLanding.topbarBottom})`
   );
 
   // Mobile optional-school regressions using mocked endpoint:
@@ -951,10 +1007,11 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
     form.setAttribute("data-endpoint", "${srv.baseUrl}/__mock_teacher_submit");
 
     // Put a school in Workshop first, then tap Free Tutorial button
+    window.__h4TeacherForm.selectInterest("Hip-Hop & Breaking Workshops", { focus: false });
     window.__h4TeacherForm.selectBoardById("B67059");
     window.__h4TeacherForm.selectSchoolById("733024");
     document.body.classList.add("calm-motion");
-    document.getElementById("requestTutorialPromoCta").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     document.body.classList.remove("calm-motion");
 
     // Open optional school on Free Videos -> must NOT have Workshop's board/school carried over
@@ -973,7 +1030,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
 
     // Now start fresh on Free Videos, select COMPLETE board+school, collapse section, and submit
     document.getElementById("formEditBtn").click();
-    document.getElementById("choiceFreeVideosBtn").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     update(document.getElementById("teacherName"), "input", "Complete Teacher");
     update(document.getElementById("teacherEmail"), "input", "complete@example.org");
     update(document.getElementById("signupRole"), "change", "Teacher");
@@ -1005,7 +1062,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   assert.equal(mobileCompletePayload.schoolId, "733024");
   assert.equal(mobileCompletePayload.schoolName, "");
 
-  // Capture mobile screenshots of Chooser, Free Videos, Workshop, and Learn More
+  // Capture mobile screenshots of Chooser, Free Videos, and Workshop + verify 375x812 zero overflow
   await evalInPage(cdp, `
     window.__h4TeacherForm.returnToChooser();
     document.getElementById("bookingCard").scrollIntoView({ block: "start", behavior: "instant" });
@@ -1016,7 +1073,7 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   fs.writeFileSync(path.join(SCREENSHOT_DIR, "mobile-chooser.png"), Buffer.from(mobChooserShot.data, "base64"));
 
   await evalInPage(cdp, `
-    document.getElementById("choiceFreeVideosBtn").click();
+    document.getElementById("requestTutorialExplainerCta").click();
     document.getElementById("bookingCard").scrollIntoView({ block: "start", behavior: "instant" });
     window.scrollBy({ top: -155, behavior: "instant" });
   `);
@@ -1043,15 +1100,35 @@ test("Free Teacher Tutorial card, layout, CTA, form preselection, payload, failu
   const mobWorkshopShot = await cdp.send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(path.join(SCREENSHOT_DIR, "mobile-workshop.png"), Buffer.from(mobWorkshopShot.data, "base64"));
 
-  await evalInPage(cdp, `
-    document.getElementById("changeChoiceBtn").click();
-    document.getElementById("choiceLearnMoreBtn").click();
-    document.getElementById("bookingCard").scrollIntoView({ block: "start", behavior: "instant" });
-    window.scrollBy({ top: -155, behavior: "instant" });
-  `);
+  // Check 375x812 viewport specifically for zero horizontal overflow (closed & open mobile menu)
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 375,
+    height: 812,
+    deviceScaleFactor: 2,
+    mobile: true
+  });
   await new Promise((r) => setTimeout(r, 200));
-  const mobLearnShot = await cdp.send("Page.captureScreenshot", { format: "png" });
-  fs.writeFileSync(path.join(SCREENSHOT_DIR, "mobile-learn-more.png"), Buffer.from(mobLearnShot.data, "base64"));
+  const mobile375Overflow = await evalInPage(cdp, `
+    const closedOverflow = document.documentElement.scrollWidth > window.innerWidth;
+    document.getElementById("topbarMenuBtn").click();
+    const drawerOpen = document.getElementById("topbarMobileDrawer").classList.contains("is-open");
+    const openOverflow = document.documentElement.scrollWidth > window.innerWidth;
+    document.getElementById("topbarMenuBtn").click();
+    return {
+      closedOverflow,
+      drawerOpen,
+      openOverflow,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth
+    };
+  `);
+  assert.equal(mobile375Overflow.drawerOpen, true, "Mobile nav drawer must open at 375px");
+  assert.equal(
+    mobile375Overflow.closedOverflow,
+    false,
+    `No horizontal overflow at 375px closed (scrollWidth=${mobile375Overflow.scrollWidth}, innerWidth=${mobile375Overflow.innerWidth})`
+  );
+  assert.equal(mobile375Overflow.openOverflow, false, "No horizontal overflow at 375px with mobile menu open");
 
   assert.deepEqual(pageErrors, [], `Unexpected page errors: ${JSON.stringify(pageErrors)}`);
   // Ignore expected simulated network error console entry from our fail-network test

@@ -497,7 +497,7 @@ test("Full GA4 E2E: Consent Mode v2, UTM preservation, 4 custom events, exclusio
     // 4. Test tutorial_requested and workshop_inquiry_submitted with mocked backend + failed request + zero PII
     srv.setFormMode("fail-500");
     await browser.cdp.evaluate(`(async () => {
-      document.getElementById("choiceFreeVideosBtn").click();
+      document.getElementById("requestTutorialExplainerCta").click();
       document.getElementById("teacherName").value = "Jordan PrivateName";
       document.getElementById("teacherEmail").value = "jordan.private@tdsb.on.ca";
       document.getElementById("signupRole").value = "Teacher";
