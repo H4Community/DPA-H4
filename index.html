@@ -974,6 +974,17 @@
       filter: contrast(1.14) brightness(1.06);
     }
 
+    /* Blend against the opaque card or player, not just its translucent tint. */
+    .apple-webkit .groove-art,
+    .apple-webkit .stage-visual:has(.move-video) {
+      isolation: auto;
+    }
+
+    .apple-webkit .move-video,
+    .apple-webkit .groove-art .groove-preview-poster .groove-char-img {
+      filter: url(#move-colours);
+    }
+
     .move-fallback {
       position: relative;
       z-index: 1;
@@ -5951,11 +5962,26 @@ Thanks so much,
     </div>
   </div>
 
+  <!-- Clamp contrast(1.14) brightness(1.06) to sRGB before WebKit multiplies the white matte. -->
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+    <filter id="move-colours" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.2084" intercept="-0.0742" />
+        <feFuncG type="linear" slope="1.2084" intercept="-0.0742" />
+        <feFuncB type="linear" slope="1.2084" intercept="-0.0742" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
   <script src="data/ontario-schools.js" defer></script>
   <script src="analytics.js" defer></script>
   <script src="teacher-interest-form.js" defer></script>
   <script>
     (function () {
+      if (typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc." &&
+          /Macintosh|iPhone|iPad|iPod/.test(navigator.userAgent)) {
+        document.documentElement.classList.add("apple-webkit");
+      }
+
       const GROOVES = [
         {
           id: "bounce",
